@@ -50,24 +50,29 @@ class AttemptParams:
     close_cmd: float = -1.0          # gripper command during grasp (-1 = fully closed)
 
 
-def make_env():
+def make_env(render_mode=None):
+    """render_mode: None (fastest), "rgb_array" (offscreen frames), or "human" (live window)."""
     return gym.make("PickCube-v1", obs_mode="state_dict",
                     control_mode="pd_ee_delta_pos", sim_backend="cpu",
-                    max_episode_steps=10_000)
+                    render_mode=render_mode, max_episode_steps=10_000)
 
 
 def _np(x):
     return x.detach().cpu().numpy().reshape(-1) if torch.is_tensor(x) else np.asarray(x)
 
 
-def run_attempt(env, p: AttemptParams) -> dict:
-    """Run one scripted attempt and return a dict of per-step arrays (exact sim state)."""
+def run_attempt(env, p: AttemptParams, on_step=None) -> dict:
+    """Run one scripted attempt and return a dict of per-step arrays (exact sim state).
+
+    on_step(env, t, phase_name) is called after every control step (used for rendering).
+    """
     env.reset(seed=p.seed)
     u = env.unwrapped
     # Override PickCube's random cube placement so the attempt is fully specified by p.
     yaw = p.cube_yaw
     q = [np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)]
     u.cube.set_pose(sapien.Pose(p=[p.cube_xy[0], p.cube_xy[1], CUBE_HALF], q=q))
+    u.goal_site.set_pose(sapien.Pose(p=[0, 0, -10]))  # PickCube's goal marker: unused, hide it
     for _ in range(5):  # let things settle without moving the arm
         env.step(np.array([0, 0, 0, 1.0], dtype=np.float32))
 
@@ -102,6 +107,8 @@ def run_attempt(env, p: AttemptParams) -> dict:
             rec["fingers"].append(_np(u.agent.robot.get_qpos())[-2:])
             rec["action"].append(a)
             rec["is_grasped"].append(bool(_np(info["is_grasped"])[0]))
+            if on_step is not None:
+                on_step(env, t, name)
             t += 1
 
     out = {k: np.asarray(v) for k, v in rec.items()}

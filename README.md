@@ -1,4 +1,6 @@
-# Early grasp-failure warning: world model vs. simple checker
+# Failure Foresight
+
+*Which failure detectors see a robot's grasp failing first?*
 
 **Research question.** Can a small learned, action-conditioned world model warn that a robot's
 grasp will fail *earlier* than a simple sensor-based checker, at the *same false-alarm rate*?
@@ -40,11 +42,28 @@ python experiments/01_first_lift.py   # ~10 s; writes figures/01_first_lift.png
 
 On Linux with a GPU driver, skip the `brew` step.
 
+## See it
+
+```bash
+streamlit run app.py                                   # dashboard at http://localhost:8501
+python experiments/view_attempt.py success --live      # live 3D viewer (drag to orbit)
+python experiments/view_attempt.py miss --open         # replay video synced to the plots
+```
+
+The dashboard has two tabs:
+- **Recorded experiments**: every attempt any experiment has saved under `runs/`. It shows outcome
+  counts, a parameter-vs-outcome scatter for sweeps, and a per-attempt view. That view has interactive
+  plots, checker sliders (threshold, persistence, noise seed) and a replay video, rendered on demand.
+- **Run the simulator**: set any attempt parameter, run it in ManiSkill, and inspect the result.
+
 ## Layout
 
 - `graspwarn/sim.py`: environment, scripted attempt with fixed phase timings, ground-truth labels
 - `graspwarn/observe.py`: noise model: what detectors are allowed to see
 - `graspwarn/checkers.py`: method 1, the gripper-follow checker
+- `graspwarn/store.py`: on-disk format for attempts (`runs/<experiment>/`), shared by experiments and the dashboard
+- `graspwarn/render.py`, `graspwarn/run_one.py`: replay videos; one-attempt runner the dashboard calls in a subprocess
+- `app.py`: Streamlit dashboard
 - `experiments/`: one script per experiment, each writes a figure to `figures/`
 - `PROGRESS.md`: lab notebook: what was tried, what happened, what's next
-- `data/` (git-ignored): raw recordings
+- `runs/`, `data/` (git-ignored): raw recordings and videos, regenerable from the scripts

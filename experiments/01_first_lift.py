@@ -16,6 +16,7 @@ from graspwarn.sim import (AttemptParams, CONTROL_HZ, LIFT_START, PHASES,  # noq
                            PHASE_START, make_env, run_attempt)
 from graspwarn.observe import NoiseModel, observe  # noqa: E402
 from graspwarn.checkers import follow_checker  # noqa: E402
+from graspwarn.store import save_attempt  # noqa: E402
 
 import matplotlib  # noqa: E402
 matplotlib.use("Agg")
@@ -44,6 +45,7 @@ def main():
             "exact": follow_checker(r, THRESH, PERSIST)[0],   # checker on perfect state
             "noisy": follow_checker(o, THRESH, PERSIST)[0],   # checker on noisy observations
         }
+        save_attempt("01_first_lift", name, r, {"checker_alarm_step": alarms[name]["noisy"]})
 
     (ROOT / "data").mkdir(exist_ok=True)
     np.savez_compressed(ROOT / "data/01_first_lift.npz",

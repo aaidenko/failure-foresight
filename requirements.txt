@@ -1,0 +1,7 @@
+mani_skill==3.0.1
+sapien==3.0.3
+pin==4.1.0          # Pinocchio: IK for the end-effector controller
+torch==2.15.0
+gymnasium==1.4.0
+numpy==2.5.5
+matplotlib==3.11.2

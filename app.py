@@ -117,7 +117,7 @@ with tab_browse:
             col.metric(lab, int((df["label"] == lab).sum()))
 
         # outcome vs. any numeric parameter: useful for sweeps
-        num_params = [c for c in df.columns if c.startswith("p_") and pd.api.types.is_numeric_dtype(df[c])
+        num_params = [c for c in df.columns if c.startswith("p_") and c != "p_seed" and pd.api.types.is_numeric_dtype(df[c])
                       and df[c].nunique() > 1]
         if num_params and len(df) > 2:
             cx, cy = st.columns(2)

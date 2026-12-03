@@ -22,7 +22,8 @@ from graspwarn.sim import AttemptParams, CONTROL_HZ, LIFT_START, make_env, run_a
 PRESETS = {
     "success": AttemptParams(seed=0),
     "miss": AttemptParams(seed=1, grasp_offset=(0.06, 0.0)),
-    # "slip" is added once we find settings that produce one (see PROGRESS.md)
+    # heavier cube, lower friction, weak grip: creeps ~0.75 s after lift onset, falls at ~2.4 s
+    "slip": AttemptParams(seed=22, cube_mass=0.25, friction=0.3, close_cmd=0.0),
 }
 
 

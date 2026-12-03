@@ -14,7 +14,7 @@ simulator's exact state. The detectors see only noisy observations.
 | Milestone | Status |
 |---|---|
 | 1. One success + one miss, height plot, checker decision time | ✅ done |
-| 2. Produce slips (cube lifts, then falls) | ⏳ not yet: the default cube doesn't slip even under a weak grip |
+| 2. Produce slips (cube lifts, then falls) | ✅ done: 10 slips in a 64-attempt physics sweep |
 | 3. Dataset of many attempts, train/test split by whole attempt | — |
 | 4. Compare checker vs. direct failure predictor vs. world model at matched false-alarm rate | — |
 | 5. Camera-based cube tracker replaces noisy state | — |
@@ -29,6 +29,17 @@ and 4 mm cube-position noise, flags the miss **250 ms after lift onset** and nev
 alarms on the successful lift. A miss is the easy case: the closed finger gap
 (0.0 cm vs 3.7 cm) already reveals it *before* the lift. The real test is slips.
 
+## Result so far (milestone 2: slips)
+
+![slips](figures/02_slips.png)
+
+Sweeping cube mass × friction × grip strength × lift speed (64 attempts, `experiments/02_slip_search.py`)
+gives 30 successes, 10 slips and 24 misses. **Every slip creeps before it falls.** The cube slides 1 cm down
+the fingers within 0.15 to 1.2 s of lift onset, then drops 0.45 to 5.2 s after onset. The follow-checker fires
+during the creep, 0.1 to 3.7 s before the drop. So the bar a learned model has to clear is
+*predicting the creep* before it is large enough for the checker to see. Two "successes" creep slowly and never
+fall within the 6 s hold, and one success draws a pure-noise false alarm.
+
 ## Reproduce
 
 Tested on an Apple M1 Pro (macOS, CPU only). Python 3.12.
@@ -38,6 +49,9 @@ brew install molten-vk        # macOS only: SAPIEN needs Vulkan; MoltenVK provid
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python experiments/01_first_lift.py   # ~10 s; writes figures/01_first_lift.png
+python experiments/02_slip_search.py  # ~40 s; 64 attempts -> runs/02_slip_search/
+python experiments/02b_plot_slips.py  # writes figures/02_slips.png
+python tests/test_determinism.py      # an attempt must not depend on the attempt before it
 ```
 
 On Linux with a GPU driver, skip the `brew` step.
@@ -47,7 +61,7 @@ On Linux with a GPU driver, skip the `brew` step.
 ```bash
 streamlit run app.py                                   # dashboard at http://localhost:8501
 python experiments/view_attempt.py success --live      # live 3D viewer (drag to orbit)
-python experiments/view_attempt.py miss --open         # replay video synced to the plots
+python experiments/view_attempt.py slip --open         # replay video synced to the plots (success/miss/slip)
 ```
 
 The dashboard has two tabs:

@@ -21,7 +21,7 @@ from graspwarn.observe import NoiseModel, observe
 from graspwarn.sim import AttemptParams, CONTROL_HZ, LIFT_START, PHASES, PHASE_START
 
 st.set_page_config(page_title="Failure Foresight", layout="wide")
-LABEL_COLORS = {"success": "#2a78d6", "miss": "#eb6834", "slip": "#6250d6"}
+LABEL_COLORS = {"success": "#2a78d6", "miss": "#eb6834", "slip": "#6250d6", "unstable": "#898781"}
 
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -120,15 +120,16 @@ with tab_browse:
                       format_func=lambda c: {"label": "yours (graspwarn/labels.py)",
                                              "label_v0": "v0 reference (Claude's)"}[c])
         df["outcome"] = df[lc].astype(str)
-        n = len(df)
+        n_unst = int((df["outcome"] == "unstable").sum())
+        n = len(df) - n_unst   # unstable attempts are excluded from scoring
         n_fail = int(df["outcome"].isin(["miss", "slip"]).sum())
         n_slip = int((df["outcome"] == "slip").sum())
-        m = st.columns(6)
-        m[0].metric("attempts", n)
-        for col, lab in zip(m[1:4], ("success", "miss", "slip")):
+        m = st.columns(7)
+        m[0].metric("attempts", len(df))
+        for col, lab in zip(m[1:5], ("success", "miss", "slip", "unstable")):
             col.metric(lab, int((df["outcome"] == lab).sum()))
-        m[4].metric("failure rate", f"{n_fail / n:.0%}" if n else "–", help="target ≈ 30% (main dataset)")
-        m[5].metric("slip share of failures", f"{n_slip / n_fail:.0%}" if n_fail else "–", help="target ≥ 50%")
+        m[5].metric("failure rate", f"{n_fail / n:.0%}" if n else "–", help="(miss+slip) / scorable attempts (unstable excluded). Target ≈ 30%")
+        m[6].metric("slip share", f"{n_slip / n_fail:.0%}" if n_fail else "–", help="slips / failures. Target ≥ 50%")
 
         # outcome vs. any numeric factor: hidden factors (h_*), actions (a_*), then raw params (p_*)
         def _numeric(prefix):

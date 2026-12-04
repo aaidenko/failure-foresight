@@ -20,6 +20,22 @@ the simulator and explains the maths. Predictions stay, as one qualitative sente
   consistent with my swing-mode prediction, but on tuning data, so it isn't the formal test.
 - Pilot 1 (`03_pilot`) used full close, so it describes the old nominal plan.
 
+**Decision 1: what counts as a failure** (`graspwarn/labels.py`, written by Claude from my decisions)
+- **Miss vs slip is grasp-based.** Miss = both fingers not in contact (simulator contact flag)
+  when the lift began. Slip = in contact then, but not held at the end. Immediate slips count as
+  slips: they're the hardest to warn about, and calling them misses would bias the comparison
+  toward methods that need time.
+- **Horizon and creep.** Held = at the end of the 6 s hold, the cube is at least 5 cm up and within
+  3 cm of the gripper. Held but crept more than 1.5 cm = **unstable**, left out of both catch and
+  false-alarm counts. I picked this over "creep = failure" because that would make the label
+  partly what the simple checker measures (circular).
+- Edge case accepted: a corner pinch (contact at lift onset, lost within a step) counts as a slip.
+- C11 batch relabelled: 62 success, 12 miss, 23 slip (10 rose then fell, 9 immediate, 4 corner
+  pinch), 3 unstable. That's **36% failures among scorable attempts, with slips 66% of them.**
+  Pilot 1 relabelled: 82 / 17 / 1 / 0 (v0's 18 misses included one immediate slip).
+- Consequence for decision 2: more than half the slips fail at or right after lift onset, so
+  any warning has very little time.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

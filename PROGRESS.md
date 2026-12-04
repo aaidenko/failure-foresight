@@ -36,6 +36,25 @@ the simulator and explains the maths. Predictions stay, as one qualitative sente
 - Consequence for decision 2: more than half the slips fail at or right after lift onset, so
   any warning has very little time.
 
+**Decision 2: what "early" means** (`graspwarn/evaluate.py`, `tests/test_evaluate.py`)
+- Timing data (C11 batch, 23 slips): 17 have dropped 1 cm in the fingers within ~250 ms of lift
+  onset and fall 5 cm by ~300–800 ms, with the gripper only ~2 cm up. 6 creep slowly
+  (1 cm at 0.3–1.9 s); the slowest four fall at 2.6–7 s. Lifts take 0.6–2.4 s. (These timings
+  follow the old convention, so they're 50 ms early; see the correction below.)
+- **Deadline: a fixed 300 ms after lift onset.** The cube is still low enough to stop and set
+  down, and most fast slips are only just showing, so beating the deadline means anticipating.
+  It's the same for every attempt and every method. Alarms after it count as neither catches
+  nor false alarms.
+- **Alarms allowed from the start of closing.** A pre-lift warning (time to re-grasp) is the most
+  useful kind of foresight; the simple checker can't fire there by construction, and that's part
+  of the question. Pre-lift alarms on successes count as false alarms.
+- Every method's threshold is set on *training* successes to hit the target false-alarm rate,
+  then applied unchanged to the test set. Results will include catch rate vs. time, so the
+  conclusion doesn't hinge on 300 ms.
+- **Correction:** the state recorded at the first lift step is already 50 ms after onset.
+  Earlier "ms after lift" figures in this log (including the timings above) are 50 ms too
+  early; `evaluate.ms_since_lift` uses the correct convention.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

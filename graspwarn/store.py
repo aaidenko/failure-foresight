@@ -16,7 +16,7 @@ import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 RUNS = ROOT / "runs"
-ARRAY_KEYS = ("t", "tcp", "cube", "cube_q", "fingers", "action", "is_grasped")
+ARRAY_KEYS = ("t", "tcp", "cube", "cube_q", "fingers", "action", "is_grasped", "est_cube_xy", "aim")
 
 
 def _summary(rec: dict) -> dict:
@@ -34,8 +34,10 @@ def save_attempt(experiment: str, attempt_id: str, rec: dict, extra: dict | None
     d.mkdir(parents=True, exist_ok=True)
     path = d / f"{attempt_id}.npz"
     np.savez_compressed(path, **{k: rec[k] for k in ARRAY_KEYS},
-                        params=json.dumps(rec["params"]), label=rec["label"])
-    row = {"attempt_id": attempt_id, "label": rec["label"], **_summary(rec),
+                        params=json.dumps(rec["params"]), label=rec["label"],
+                        label_v0=rec.get("label_v0", rec["label"]))
+    row = {"attempt_id": attempt_id, "label": rec["label"],
+           "label_v0": rec.get("label_v0", rec["label"]), **_summary(rec),
            **{f"p_{k}": (json.dumps(v) if isinstance(v, (list, tuple)) else v)
               for k, v in rec["params"].items()},
            **(extra or {})}
@@ -61,6 +63,7 @@ def load_attempt(experiment: str, attempt_id: str) -> dict:
     rec = {k: z[k] for k in ARRAY_KEYS}
     rec["params"] = json.loads(str(z["params"]))
     rec["label"] = str(z["label"])
+    rec["label_v0"] = str(z["label_v0"]) if "label_v0" in z else rec["label"]
     return rec
 
 

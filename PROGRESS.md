@@ -1,5 +1,60 @@
 # Progress log
 
+## 2026-12-03: Redesign: failures emerge from hidden factors
+
+**Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the
+outcome was fixed before the attempt started. Worse, the robot aimed at the *true* cube pose.
+
+**Design decisions**
+- Every attempt runs the same nominal plan: same aim logic, same phase timings, full grip (−1).
+  The robot aims at its *estimated* cube xy.
+- Hidden factors drawn per attempt (`graspwarn/randomize.py`):
+
+  | factor | range | why this option |
+  |---|---|---|
+  | perception error | Gaussian σ = 1.0 cm per axis | typical RGB-D error; a few % misses, many off-centre grasps |
+  | cube mass | 0.05–0.5 kg, log-uniform | up to near grip capacity; ratio to grip is what matters |
+  | friction | fingers fixed 0.6; cube 0.1–0.6 | PhysX averages the pair, so the default fingers (2.0) would swamp cube friction |
+  | COM offset | uniform ±0.75 cm per axis | torque that interacts with off-centre grasps |
+  | placement | xy ±10 cm; yaw uniform [−45°, 45°) | PickCube's range; the full yaw range for a cube |
+  | lift speed (action) | uniform 0.06–0.24 m/s, height 15 cm | continuous action dimension for the later action-use test |
+
+- Deferred to separate later experiments: disturbances (pushes) and actuation noise (grip force,
+  controller lag), so each failure source can be attributed.
+- Main dataset: tune ranges to about 30% failures with slips ≥ half of them (an inflated rate,
+  for statistical power). About 1,000 attempts, split 70/30 **by whole attempt**. Later: smaller
+  realistic test sets at about 5% failures, to check the method ranking holds.
+- Information rules (`graspwarn/observe.py`, `tests/test_information_rules.py`): ground truth only
+  for labels; detectors see robot-knowable data only, and only steps 0..t.
+- Who does what: I write labels, detectors and the evaluation rule. Claude writes the
+  simulation, plumbing, dashboard and plots, and reviews my core logic.
+
+**Plumbing built (Claude)**
+- `AttemptParams` now separates plan fields from hidden ones. The robot aims at
+  `est_cube_xy = true + perception_error` (before, it aimed at the true pose).
+- Observations use distinct names (`tracked_cube` vs ground-truth `cube`). Detectors are streaming
+  scorers (`graspwarn/detectors.py`) fed prefix-only copies via `observe.stream()`.
+- The information-rules test passes (8 checks). It was shown to catch a broken prefix boundary.
+  It *cannot* catch side channels (globals, file reads); a source lint plus code review covers those.
+- `label_outcome_v0` (Claude's) is kept for comparison. `graspwarn/labels.py` is a stub for my
+  version. `python -m graspwarn.relabel <exp>` relabels stored runs without re-simulating.
+
+**My prediction (written 2026-12-04, BEFORE the pilot), verbatim:**
+> swing mode, 5-15% misses, 0-2% slips, yaw surprises me
+
+How I got there (worked through with Claude):
+- Sliding straight down: worst case is μ_eff 0.35, N ≈ 28 N per finger, 0.5 kg, lift acceleration
+  ≈ 2.4 m/s². Friction available 2μN ≈ 19.6 N vs load m(g+a) ≈ 6.1 N, a safety factor of about 3.2.
+  So sliding should be rare.
+- Swinging (torque): fingertips resist about 2μN·(2/3)r of twist; gravity applies m·(g+a)·d, where
+  d = x aim error + x COM offset (σ_d ≈ 1.09 cm). Worst cube: critical d ≈ 2.1–2.7 cm, so 1–5% slip
+  if r = 1 cm, but 20–34% if r = 0.5 cm. Averaged over all cubes (Monte Carlo of this formula):
+  ~0% (r = 1 cm) to ~2% (r = 0.5 cm). Light cubes almost never swing loose.
+- Misses: the yaw-dependent margin averages ~1.45 cm, against a 1 cm aim error, so 5–15%.
+- So the model predicts total failures of ~5–17%, mostly misses: well below the 30% / slips ≥ half target.
+
+**Pilot**: not run yet.
+
 ## 2026-12-02 (later): Seeing it, and milestone 2: slips
 
 **Tried**

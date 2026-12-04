@@ -38,37 +38,53 @@ EPISODE_STEPS = _t
 LIFT_START = PHASE_START["lift"]
 
 
+# Fields of AttemptParams that are the robot's own PLAN / ACTION. Everything else is hidden
+# ground truth (the world, or errors the robot doesn't know it made).
+PLAN_FIELDS = ("lift_height", "lift_speed", "close_cmd")
+
+
 @dataclass
 class AttemptParams:
-    """Everything that defines one attempt. Saved alongside the recording."""
+    """Everything that defines one attempt. Saved alongside the recording.
+
+    Only PLAN_FIELDS are known to the robot. The rest are hidden factors used for simulation and
+    labelling, and must never reach a detector (enforced by tests/test_information_rules.py).
+    """
     seed: int = 0
-    cube_xy: tuple = (0.0, 0.0)      # cube position on table (m)
-    cube_yaw: float = 0.0            # rad
-    grasp_offset: tuple = (0.0, 0.0) # where the gripper aims, relative to cube (m)
+    # --- plan / action (robot-known) ---
     lift_height: float = 0.15        # m, total commanded rise
     lift_speed: float = 0.006        # m per control step (0.12 m/s at 20 Hz)
     close_cmd: float = -1.0          # gripper command during grasp (-1 = fully closed)
-    # --- physics knobs used to produce slips ---
+    # --- hidden: true cube placement ---
+    cube_xy: tuple = (0.0, 0.0)      # m
+    cube_yaw: float = 0.0            # rad
+    # --- hidden: perception error. The robot aims at (true xy + perception_error). ---
+    perception_error: tuple = (0.0, 0.0)  # m
+    # --- hidden: cube physics ---
     cube_mass: float = 0.064         # kg (default: 4 cm cube of water density)
-    friction: float = -1.0           # if >= 0, static=dynamic friction for cube AND finger shapes
+    cube_friction: float = 0.3       # static = dynamic (ManiSkill default 0.3)
+    finger_friction: float = 2.0     # robot property, fixed per experiment (ManiSkill default 2.0)
+    com_offset: tuple = (0.0, 0.0, 0.0)  # m, centre of mass in the cube's own frame
+    # --- legacy knobs from experiments 01-02 (hand-picked failures; unused by the randomized design) ---
+    grasp_offset: tuple = (0.0, 0.0) # deliberate aim offset (m), added to the estimate
+    friction: float = -1.0           # if >= 0, overrides cube AND finger friction
     loosen_step: int = -1            # if >= 0, steps after lift onset at which the grip changes...
-    loosen_cmd: float = -1.0         # ...to this gripper command (simulates a weakening grasp)
-
-
-# ManiSkill defaults, set explicitly every attempt. (Don't cache/restore materials: SAPIEN returns
-# fresh wrapper objects, so state can leak from one attempt into the next.)
-DEFAULT_CUBE_FRICTION = 0.3
-DEFAULT_FINGER_FRICTION = 2.0
+    loosen_cmd: float = -1.0         # ...to this gripper command
 
 
 def _apply_physics(u, p: AttemptParams):
-    """Set cube mass/inertia and contact friction for this attempt (reset every attempt)."""
+    """Set cube mass/inertia/COM and contact friction for this attempt (set fresh every attempt).
+
+    Don't cache/restore materials: SAPIEN returns fresh wrapper objects, so state can leak from
+    one attempt into the next (see PROGRESS.md, 2026-12-02).
+    """
     rb = u.cube._objs[0].find_component_by_type(sapien.physx.PhysxRigidDynamicComponent)
     rb.set_mass(p.cube_mass)
-    I = p.cube_mass * (2 * CUBE_HALF) ** 2 / 6      # solid cube; set_mass alone leaves inertia stale
+    I = p.cube_mass * (2 * CUBE_HALF) ** 2 / 6      # solid-cube inertia (approximation once COM moves)
     rb.set_inertia([I, I, I])
-    cube_mu = p.friction if p.friction >= 0 else DEFAULT_CUBE_FRICTION
-    finger_mu = p.friction if p.friction >= 0 else DEFAULT_FINGER_FRICTION
+    rb.set_cmass_local_pose(sapien.Pose(list(p.com_offset)))
+    cube_mu = p.friction if p.friction >= 0 else p.cube_friction
+    finger_mu = p.friction if p.friction >= 0 else p.finger_friction
     for sh in rb.collision_shapes:
         sh.set_physical_material(sapien.physx.PhysxMaterial(cube_mu, cube_mu, 0.0))
     for link in u.agent.robot.get_links():
@@ -104,8 +120,10 @@ def run_attempt(env, p: AttemptParams, on_step=None) -> dict:
     for _ in range(5):  # let things settle without moving the arm
         env.step(np.array([0, 0, 0, 1.0], dtype=np.float32))
 
-    cube0 = _np(u.cube.pose.p)
-    aim = cube0[:2] + np.asarray(p.grasp_offset)
+    # The robot never sees the true pose: it plans from its perception estimate.
+    true_xy = _np(u.cube.pose.p)[:2]
+    est_cube_xy = true_xy + np.asarray(p.perception_error)
+    aim = est_cube_xy + np.asarray(p.grasp_offset)
     rec = {k: [] for k in ("tcp", "cube", "cube_q", "fingers", "action", "is_grasped")}
     lift_z0 = None
     t = 0
@@ -144,13 +162,19 @@ def run_attempt(env, p: AttemptParams, on_step=None) -> dict:
 
     out = {k: np.asarray(v) for k, v in rec.items()}
     out["t"] = np.arange(EPISODE_STEPS) / CONTROL_HZ
+    out["est_cube_xy"] = est_cube_xy   # robot-known
+    out["aim"] = aim                   # robot-known
     out["params"] = asdict(p)
-    out["label"] = label_outcome(out)
+    out["label_v0"] = label_outcome_v0(out)
+    from .labels import try_label
+    out["label"] = try_label(out)      # your label_outcome; "" until implemented
     return out
 
 
-def label_outcome(rec: dict) -> str:
-    """Ground-truth outcome from exact simulator state (never from noisy observations).
+def label_outcome_v0(rec: dict) -> str:
+    """Claude's original labeller, kept as a reference to compare against graspwarn/labels.py.
+
+    Ground-truth outcome from exact simulator state (never from noisy observations).
 
     success: cube ends the hold phase raised >= 5 cm and still between the fingers
     miss:    cube never rose more than 1 cm during the attempt

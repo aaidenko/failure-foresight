@@ -46,7 +46,7 @@ def run_and_render(p: AttemptParams, path: pathlib.Path, noise_seed: int | None 
     ax_l = fig.add_axes([0.58, 0.12, 0.39, 0.33], sharex=ax_h)
     ax_h.plot(t, rec["tcp"][:, 2] * 100, color="#2a78d6", lw=2, label="gripper")
     ax_h.plot(t, rec["cube"][:, 2] * 100, color="#eb6834", lw=2, ls="--", label="cube (exact)")
-    ax_h.scatter(t, obs["cube"][:, 2] * 100, color="#eb6834", s=5, alpha=0.35, lw=0, label="cube (noisy)")
+    ax_h.scatter(t, obs["tracked_cube"][:, 2] * 100, color="#eb6834", s=5, alpha=0.35, lw=0, label="cube (noisy)")
     ax_h.set_ylabel("height (cm)"); ax_h.legend(fontsize=7, frameon=False, loc="upper left")
     ax_l.plot(t, lag * 100, color="#52514e", lw=1.5)
     ax_l.axhline(1.5, color="#52514e", ls=":", lw=1)

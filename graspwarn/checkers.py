@@ -13,7 +13,7 @@ from .sim import LIFT_START
 
 def height_lag(obs: dict, lift_start: int = LIFT_START) -> np.ndarray:
     g = obs["tcp"][:, 2] - obs["tcp"][lift_start, 2]
-    c = obs["cube"][:, 2] - obs["cube"][lift_start, 2]
+    c = obs["tracked_cube"][:, 2] - obs["tracked_cube"][lift_start, 2]
     lag = g - c
     lag[:lift_start] = 0.0
     return lag

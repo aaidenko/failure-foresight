@@ -50,7 +50,7 @@ def attempt_figure(rec, noise_seed=0, threshold=0.015, persist=2):
     fig.add_scatter(x=t, y=rec["tcp"][:, 2] * 100, name="gripper", line=dict(color="#2a78d6", width=2), row=1, col=1)
     fig.add_scatter(x=t, y=rec["cube"][:, 2] * 100, name="cube (exact)",
                     line=dict(color="#eb6834", width=2, dash="dash"), row=1, col=1)
-    fig.add_scatter(x=t, y=obs["cube"][:, 2] * 100, name="cube (noisy obs)", mode="markers",
+    fig.add_scatter(x=t, y=obs["tracked_cube"][:, 2] * 100, name="cube (noisy obs)", mode="markers",
                     marker=dict(color="#eb6834", size=4, opacity=0.4), row=1, col=1)
     fig.add_scatter(x=t, y=lag * 100, name="lag", line=dict(color="#52514e", width=2), row=2, col=1)
     fig.add_hline(y=threshold * 100, line=dict(color="#52514e", dash="dot", width=1), row=2, col=1)
@@ -110,21 +110,37 @@ with tab_browse:
         st.info("No recorded attempts yet. Run `python experiments/01_first_lift.py` first.")
     else:
         exp = st.selectbox("experiment", exps, index=len(exps) - 1)
-        df = pd.read_csv(store.RUNS / exp / "index.csv")
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric("attempts", len(df))
-        for col, lab in zip((m2, m3, m4), ("success", "miss", "slip")):
-            col.metric(lab, int((df["label"] == lab).sum()))
+        df = pd.read_csv(store.RUNS / exp / "index.csv", keep_default_na=False)
+        label_cols = [c for c in ("label", "label_v0") if c in df and (df[c].astype(str) != "").any()]
+        if not label_cols:
+            st.warning("No labels yet for this experiment.")
+            label_cols = ["label"]
+        lc = st.radio("labels", label_cols, horizontal=True,
+                      format_func=lambda c: {"label": "yours (graspwarn/labels.py)",
+                                             "label_v0": "v0 reference (Claude's)"}[c])
+        df["outcome"] = df[lc].astype(str)
+        n = len(df)
+        n_fail = int(df["outcome"].isin(["miss", "slip"]).sum())
+        n_slip = int((df["outcome"] == "slip").sum())
+        m = st.columns(6)
+        m[0].metric("attempts", n)
+        for col, lab in zip(m[1:4], ("success", "miss", "slip")):
+            col.metric(lab, int((df["outcome"] == lab).sum()))
+        m[4].metric("failure rate", f"{n_fail / n:.0%}" if n else "–", help="target ≈ 30% (main dataset)")
+        m[5].metric("slip share of failures", f"{n_slip / n_fail:.0%}" if n_fail else "–", help="target ≥ 50%")
 
-        # outcome vs. any numeric parameter: useful for sweeps
-        num_params = [c for c in df.columns if c.startswith("p_") and c != "p_seed" and pd.api.types.is_numeric_dtype(df[c])
-                      and df[c].nunique() > 1]
+        # outcome vs. any numeric factor: hidden factors (h_*), actions (a_*), then raw params (p_*)
+        def _numeric(prefix):
+            return [c for c in df.columns if c.startswith(prefix) and c != "p_seed"
+                    and pd.api.types.is_numeric_dtype(df[c]) and df[c].nunique() > 1]
+        num_params = _numeric("h_") + _numeric("a_") + _numeric("p_")
         if num_params and len(df) > 2:
             cx, cy = st.columns(2)
             xp = cx.selectbox("x", num_params, index=0)
-            yp = cy.selectbox("y", ["max_cube_rise_cm", "final_cube_rise_cm"] + num_params, index=0)
+            ys = ["max_cube_rise_cm", "final_cube_rise_cm"] + num_params
+            yp = cy.selectbox("y", ys, index=0)
             sc = go.Figure()
-            for lab, g in df.groupby("label"):
+            for lab, g in df.groupby("outcome"):
                 sc.add_scatter(x=g[xp], y=g[yp], mode="markers", name=lab,
                                marker=dict(color=LABEL_COLORS.get(lab, "#888"), size=9),
                                text=g["attempt_id"], hovertemplate="%{text}<br>%{x}, %{y}")

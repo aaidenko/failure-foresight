@@ -38,11 +38,11 @@ def main():
     recs, obss, alarms = {}, {}, {}
     for name, p in attempts.items():
         r = run_attempt(env, p)
-        assert r["label"] == name, f"expected {name}, sim labelled {r['label']}"
+        assert r["label_v0"] == name, f"expected {name}, v0 labelled {r['label_v0']}"
         o = observe(r, noise, rng)
         recs[name], obss[name] = r, o
         alarms[name] = {
-            "exact": follow_checker(r, THRESH, PERSIST)[0],   # checker on perfect state
+            "exact": follow_checker(observe(r, NoiseModel(0, 0, 0), np.random.default_rng()), THRESH, PERSIST)[0],  # noiseless
             "noisy": follow_checker(o, THRESH, PERSIST)[0],   # checker on noisy observations
         }
         save_attempt("01_first_lift", name, r, {"checker_alarm_step": alarms[name]["noisy"]})
@@ -82,7 +82,7 @@ def main():
         c, r, o = COLORS[name], recs[name], obss[name]
         ax1.plot(t, r["tcp"][:, 2] * 100, color=c, lw=2, label=f"{name}: gripper")
         ax1.plot(t, r["cube"][:, 2] * 100, color=c, lw=2, ls="--", label=f"{name}: cube (exact)")
-        ax1.scatter(t, o["cube"][:, 2] * 100, color=c, s=6, alpha=0.35, lw=0,
+        ax1.scatter(t, o["tracked_cube"][:, 2] * 100, color=c, s=6, alpha=0.35, lw=0,
                     label=f"{name}: cube (noisy obs)")
         _, lag = follow_checker(o, THRESH, PERSIST)
         ax2.plot(t, lag * 100, color=c, lw=2, label=name)

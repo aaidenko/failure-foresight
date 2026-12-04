@@ -1,5 +1,7 @@
 """Milestone 2: find physics settings that produce slips (cube rises, then is lost).
 
+LEGACY (hand-picked failure settings, labels = label_outcome_v0). Superseded by 03_pilot.
+
 Sweeps cube mass x contact friction x grip command x lift speed, and saves every attempt
 to runs/02_slip_search/ (browse it in the dashboard).
 
@@ -47,9 +49,9 @@ def main():
         onset = slip_onset(rec)
         save_attempt("02_slip_search", f"a{i:03d}", rec,
                      {"slip_onset_ms_after_lift": "" if onset is None else (onset - LIFT_START) * 1000 // CONTROL_HZ})
-        counts[rec["label"]] = counts.get(rec["label"], 0) + 1
-        if rec["label"] != "success":
-            print(f"a{i:03d} {rec['label']:7s} " + " ".join(f"{k}={v}" for k, v in zip(keys, vals)) +
+        counts[rec["label_v0"]] = counts.get(rec["label_v0"], 0) + 1
+        if rec["label_v0"] != "success":
+            print(f"a{i:03d} {rec['label_v0']:7s} " + " ".join(f"{k}={v}" for k, v in zip(keys, vals)) +
                   f"  max rise {(rec['cube'][:, 2].max() - 0.02) * 100:.1f} cm" +
                   ("" if onset is None else f"  drift onset {(onset - LIFT_START) * 50} ms after lift"))
     print(f"{len(combos)} attempts in {time.time() - t0:.0f} s: {counts}")

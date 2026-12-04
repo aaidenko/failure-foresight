@@ -1,0 +1,113 @@
+"""Information rules (see graspwarn/observe.py): detectors get no ground truth and no future data.
+
+  python -m pytest tests/test_information_rules.py -q
+"""
+import pathlib
+import re
+import sys
+
+import numpy as np
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from graspwarn.detectors import REGISTRY, run_detector  # noqa: E402
+from graspwarn.observe import (ALLOWED_KEYS, GROUND_TRUTH_KEYS, NoiseModel, STEP_KEYS,  # noqa: E402
+                               observe, stream)
+from graspwarn.randomize import sample_params  # noqa: E402
+from graspwarn.sim import LIFT_START, PLAN_FIELDS, make_env, run_attempt  # noqa: E402
+
+HIDDEN_FIELDS = ("cube_xy", "cube_yaw", "perception_error", "cube_mass", "cube_friction",
+                 "finger_friction", "com_offset")
+
+
+@pytest.fixture(scope="module")
+def attempt():
+    p = sample_params(np.random.default_rng(123), seed=0)
+    rec = run_attempt(make_env(), p)
+    obs = observe(rec, NoiseModel(), np.random.default_rng(0))
+    return rec, obs
+
+
+def _numbers(x):
+    if isinstance(x, dict):
+        for v in x.values():
+            yield from _numbers(v)
+    else:
+        yield from np.asarray(x, dtype=float).ravel()
+
+
+# ---------- no ground truth ----------
+def test_observation_keys_are_allowed_and_not_ground_truth(attempt):
+    _, obs = attempt
+    assert set(obs) == ALLOWED_KEYS
+    assert not (set(obs) & GROUND_TRUTH_KEYS)
+
+
+def test_plan_contains_only_plan_fields(attempt):
+    _, obs = attempt
+    assert set(obs["plan"]) == set(PLAN_FIELDS)
+
+
+def test_no_hidden_factor_value_appears_in_observation(attempt):
+    """Value-matching is a coarse leak check (coincidences happen: t = 12/20 s = 0.6 once matched
+    finger_friction = 0.6). The time grid is fixed and known, so it is excluded."""
+    rec, obs = attempt
+    seen = np.fromiter(_numbers({k: v for k, v in obs.items() if k != "t"}), float)
+    for f in HIDDEN_FIELDS:
+        for v in np.ravel(rec["params"][f]):
+            assert not np.any(np.isclose(seen, v, rtol=0, atol=1e-12)), f"hidden {f}={v} leaked"
+
+
+def test_tracked_cube_and_estimate_are_not_truth(attempt):
+    rec, obs = attempt
+    assert not np.allclose(obs["tracked_cube"], rec["cube"])
+    true_xy = rec["cube"][0, :2]
+    assert not np.allclose(obs["est_cube_xy"], true_xy, atol=1e-6)
+
+
+def test_observation_is_a_copy(attempt):
+    rec, obs = attempt
+    before = rec["action"].copy()
+    obs["action"][:] = 99
+    np.testing.assert_array_equal(rec["action"], before)
+    obs["action"][:] = before  # restore for other tests
+
+
+# ---------- no future data ----------
+def test_stream_views_are_prefixes(attempt):
+    _, obs = attempt
+    for t, view in stream(obs):
+        for k in STEP_KEYS:
+            assert len(view[k]) == t + 1
+
+
+@pytest.mark.parametrize("name", sorted(REGISTRY))
+def test_detector_score_ignores_the_future(attempt, name):
+    """Scrambling everything after step t0 must not change any score at steps <= t0."""
+    _, obs = attempt
+    det = REGISTRY[name]
+    base = run_detector(det, obs)
+    rng = np.random.default_rng(1)
+    for t0 in (LIFT_START - 1, LIFT_START + 5, LIFT_START + 30):
+        fake = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in obs.items()}
+        for k in STEP_KEYS:
+            if k != "t":
+                fake[k][t0 + 1:] = rng.normal(0, 1, fake[k][t0 + 1:].shape)
+        np.testing.assert_array_equal(run_detector(det, fake)[: t0 + 1], base[: t0 + 1],
+                                      err_msg=f"{name} used data after step {t0}")
+
+
+# ---------- lint: detector code must not reach for ground truth ----------
+FORBIDDEN = [r"""\[\s*['"](cube|cube_q|is_grasped|params|label|label_v0)['"]\s*\]""",
+             r"load_attempt", r"label_outcome", r"\bu\.cube\b", r"\.unwrapped"]
+
+
+def test_detector_source_does_not_touch_ground_truth():
+    files = [ROOT / "graspwarn" / "detectors.py"] + sorted((ROOT / "graspwarn" / "methods").glob("*.py"))
+    for f in files:
+        src = f.read_text()
+        for pat in FORBIDDEN:
+            m = re.search(pat, src)
+            assert m is None, f"{f.name}: forbidden ground-truth access {m.group(0)!r}"

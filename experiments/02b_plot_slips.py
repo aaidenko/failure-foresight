@@ -27,8 +27,8 @@ SLIP, OK = "#6250d6", "#2a78d6"
 
 def main():
     df = pd.read_csv(store.RUNS / "02_slip_search" / "index.csv")
-    slips = df[df.label == "slip"]
-    succ = df[df.label == "success"]
+    slips = df[df.label_v0 == "slip"]
+    succ = df[df.label_v0 == "success"]
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
     rng = np.random.default_rng(0)
     rows = []
@@ -42,7 +42,7 @@ def main():
             alarm, _ = follow_checker(observe(rec, NoiseModel(), rng))
             if alarm is not None:
                 ax.plot(t[alarm], drop[alarm], "o", color=INK, ms=5, zorder=5)
-            if r.label == "slip":
+            if r.label_v0 == "slip":
                 rows.append((r.attempt_id, r.p_cube_mass, r.p_friction, r.p_close_cmd, r.p_lift_speed,
                              r.slip_onset_ms_after_lift,
                              None if alarm is None else (alarm - LIFT_START) * 1000 // CONTROL_HZ))

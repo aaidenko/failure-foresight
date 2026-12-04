@@ -1,5 +1,25 @@
 # Progress log
 
+## 2026-12-04: Slip tuning (infrastructure), and how we work now
+
+**Working split, changed today:** I make the design and research decisions. Claude builds, tunes
+the simulator and explains the maths. Predictions stay, as one qualitative sentence.
+
+**Tuning** (`experiments/04_tune_slips.py`; 60-attempt batches with their own seeds, never in the main dataset)
+- Slipperier fingers (0.3, 0.2) or cubes up to 1 kg barely mattered: at most 1 slip in 60. At
+  full close (~28 N per finger) the simulator holds far more than the textbook friction estimate
+  suggests.
+- **Grip force is the lever.** Changed the nominal grasp from full close (−1) to a gentle
+  **−0.05 (~5 N per finger)**. It's still the same for every attempt, so outcomes still emerge from
+  the hidden factors. Other ranges unchanged.
+- **Label issue found.** With a gentle grip, some cubes are in the hand when the lift begins
+  (finger gap ~4 cm) but slide out before rising 1 cm. v0 calls these "misses". Physically they're
+  immediate slips. This is decision 1 (what counts as a failure).
+- Fresh 100-attempt confirmation (seed 777): **35% failures**. Slip share is 51% if immediate
+  slips count as slips, 29% under v0. Of v0's slips, 9 swung out and 1 slid down. That's
+  consistent with my swing-mode prediction, but on tuning data, so it isn't the formal test.
+- Pilot 1 (`03_pilot`) used full close, so it describes the old nominal plan.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

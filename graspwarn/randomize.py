@@ -20,7 +20,9 @@ RANGES = {
     "cube_yaw_deg": 45.0,                 # uniform [-45, 45): every distinct orientation of a cube
     "lift_speed_mps": (0.06, 0.24),       # m/s, uniform (ACTION: robot-known)
 }
-NOMINAL = {"lift_height": 0.15, "close_cmd": -1.0}
+# close_cmd -0.05 ~ 5 N per finger, a gentle force-limited grasp. Full close (-1, ~28 N) produced
+# almost no slips in the simulator (see experiments/04_tune_slips.py and PROGRESS.md, 2026-12-04).
+NOMINAL = {"lift_height": 0.15, "close_cmd": -0.05}
 
 
 def sample_params(rng: np.random.Generator, seed: int, ranges: dict = RANGES) -> AttemptParams:
@@ -29,7 +31,7 @@ def sample_params(rng: np.random.Generator, seed: int, ranges: dict = RANGES) ->
     return AttemptParams(
         seed=seed,
         lift_height=NOMINAL["lift_height"],
-        close_cmd=NOMINAL["close_cmd"],
+        close_cmd=float(r.get("close_cmd", NOMINAL["close_cmd"])),   # plan: same for every attempt
         lift_speed=float(rng.uniform(*r["lift_speed_mps"])) / CONTROL_HZ,
         cube_xy=tuple(float(v) for v in rng.uniform(-r["cube_xy"], r["cube_xy"], 2)),
         cube_yaw=float(np.deg2rad(rng.uniform(-r["cube_yaw_deg"], r["cube_yaw_deg"]))),

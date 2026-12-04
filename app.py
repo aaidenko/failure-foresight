@@ -109,7 +109,8 @@ with tab_browse:
     if not exps:
         st.info("No recorded attempts yet. Run `python experiments/01_first_lift.py` first.")
     else:
-        exp = st.selectbox("experiment", exps, index=len(exps) - 1)
+        newest = max(range(len(exps)), key=lambda i: (store.RUNS / exps[i] / "index.csv").stat().st_mtime)
+        exp = st.selectbox("experiment", exps, index=newest)
         df = pd.read_csv(store.RUNS / exp / "index.csv", keep_default_na=False)
         label_cols = [c for c in ("label", "label_v0") if c in df and (df[c].astype(str) != "").any()]
         if not label_cols:

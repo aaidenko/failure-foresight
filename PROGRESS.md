@@ -53,7 +53,30 @@ How I got there (worked through with Claude):
 - Misses: the yaw-dependent margin averages ~1.45 cm, against a 1 cm aim error, so 5–15%.
 - So the model predicts total failures of ~5–17%, mostly misses: well below the 30% / slips ≥ half target.
 
-**Pilot**: not run yet.
+**Pilot (2026-12-04, 100 attempts, `experiments/03_pilot.py`, labels = v0 since mine isn't written yet)**
+
+| | predicted | got |
+|---|---|---|
+| misses | 5–15% | **18%** |
+| slips | 0–2% | **0%** |
+| failure rate | ~5–17% | **18%** (target ≈ 30%) |
+| slip share of failures | low | **0%** (target ≥ 50%) |
+
+- Slips matched the prediction: none. That means the "swing mode" claim is *untested*. 0 of 100 is
+  also what a true 2% rate gives 13% of the time (0.98¹⁰⁰), so this pilot can't tell 0% from 2%.
+- Misses came in a bit above the predicted range. At n = 100 the noise is ±3.6 points, so 18% is
+  within about 1σ of 15%; the pilot can't distinguish them.
+- **Surprise: yaw, as I guessed, but via a mechanism neither of us predicted.** Misses are driven by
+  *x* aim error × yaw, not by y error. With |yaw| > 20°, every attempt with |x error| > 1.5 cm missed
+  (7/7, plus 4/4 above 2 cm). With |yaw| ≤ 20°, x errors of 1.5–2 cm never missed (0/5). Small
+  cells, but a clean split. In the misses the cube slid 1.2–2.3 cm and rotated 8–30° while the
+  fingers closed. The fingers pinch the cube's tapered corner and squeeze it out sideways, like
+  pinching a wet seed. The earlier "x miss needs > 3 cm" estimate ignored yaw.
+- Every miss but one ends the close phase with a finger gap of 0, *before* the lift. So these misses
+  are trivially detectable from proprioception and won't separate the methods. We still need slips.
+
+**Next:** retune toward slips (only the mass/friction/grip side, per my own model), with a new
+prediction, before generating the 1,000.
 
 ## 2026-12-02 (later): Seeing it, and milestone 2: slips
 

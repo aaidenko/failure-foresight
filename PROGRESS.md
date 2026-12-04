@@ -51,6 +51,13 @@ the simulator and explains the maths. Predictions stay, as one qualitative sente
 - Every method's threshold is set on *training* successes to hit the target false-alarm rate,
   then applied unchanged to the test set. Results will include catch rate vs. time, so the
   conclusion doesn't hinge on 300 ms.
+- **Main dataset generated** (`experiments/05_dataset.py`, seed 20261205, `runs/05_main/`, not in git):
+  1,000 attempts. The split was assigned by attempt before simulating: 700 train / 300 test.
+  Overall: 618 success, 139 miss, 214 slip, 29 unstable, so **36.4% failures with slips 61% of them**.
+  Train 35.2% vs test 39.1%, a gap of about 1.2 standard errors (chance). Hidden-factor medians
+  match across splits. The test set has 70 slips and 43 misses, so a catch rate near 50% carries
+  roughly ±12 points (slips) / ±15 points (misses) of 95% uncertainty. Methods have to differ by
+  more than that to be told apart; comparing methods on the same attempts tightens it a bit.
 - **Correction:** the state recorded at the first lift step is already 50 ms after onset.
   Earlier "ms after lift" figures in this log (including the timings above) are 50 ms too
   early; `evaluate.ms_since_lift` uses the correct convention.

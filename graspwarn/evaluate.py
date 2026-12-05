@@ -8,6 +8,12 @@ target fraction of them would be interrupted. That threshold is then applied unc
 test set (choosing it on the test set would flatter every method).
 Unstable attempts are excluded from scoring (decision 1).
 
+False-alarm budget (decision 3, 2026-12-04): the PRIMARY budget is 5% (1 in 20 training successes
+interrupted). It's used for tuning and for the headline comparison, because 442 training / 176 test
+successes can actually pin it down. 1% is reported only as a SECONDARY point on the trade-off
+curve: its threshold rests on ~4 training successes and its test rate (~2 expected false alarms)
+can't be verified, so no conclusion hangs on it.
+
 Time convention: the state recorded at step index k (k >= LIFT_START) is (k - LIFT_START + 1) x 50 ms
 after lift onset, because index LIFT_START is recorded *after* the first lift command is applied.
 Negative values = before the lift.
@@ -22,6 +28,8 @@ STEP_MS = 1000 // CONTROL_HZ
 DEADLINE_MS = 300
 WINDOW_START = PHASE_START["close"]
 DEADLINE_STEP = LIFT_START + DEADLINE_MS // STEP_MS - 1   # last step whose alarm still counts
+PRIMARY_FAR = 0.05                 # decision 3: headline comparison + tuning
+SECONDARY_FARS = (0.01,)           # reported on the trade-off curve only, flagged low-confidence
 
 
 def ms_since_lift(step: int) -> int:

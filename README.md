@@ -16,7 +16,7 @@ simulator's exact state. The detectors see only noisy observations.
 | 1. One success + one miss, height plot, checker decision time | ✅ done |
 | 2. Produce slips (cube lifts, then falls) | ✅ done: 10 slips in a 64-attempt physics sweep |
 | 3. Randomized hidden-factor dataset (1,000 attempts, 70/30 split by attempt) | ✅ 36% failures, 61% of them slips (failure rate inflated for statistical power) |
-| 4. Compare checker vs. direct failure predictor vs. world model at matched false-alarm rate | — |
+| 4. Compare checker vs. direct failure predictor vs. world model at matched false-alarm rate | rules fixed: 300 ms deadline, 5% false-alarm budget (1% secondary) |
 | 5. Camera-based cube tracker replaces noisy state | — |
 | 6. Vary the lift command; test whether the world model uses the action | — |
 

@@ -5,7 +5,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from graspwarn.evaluate import (DEADLINE_STEP, WINDOW_START, evaluate, first_alarm,  # noqa: E402
+from graspwarn.evaluate import (DEADLINE_STEP, PRIMARY_FAR, SECONDARY_FARS, WINDOW_START, evaluate, first_alarm,  # noqa: E402
                                 ms_since_lift, threshold_for_far)
 from graspwarn.sim import EPISODE_STEPS, LIFT_START  # noqa: E402
 
@@ -44,3 +44,7 @@ def test_evaluate_counts_and_excludes_unstable():
     assert r["catch_rate_slip"] == 0.5          # f2 alarms after the deadline
     assert r["catch_rate_miss"] == 1.0
     assert r["median_alarm_ms_slip"] == 50
+
+
+def test_false_alarm_budget_is_pre_registered():
+    assert PRIMARY_FAR == 0.05 and SECONDARY_FARS == (0.01,)   # change only with a logged decision

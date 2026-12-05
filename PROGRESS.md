@@ -51,6 +51,17 @@ the simulator and explains the maths. Predictions stay, as one qualitative sente
 - Every method's threshold is set on *training* successes to hit the target false-alarm rate,
   then applied unchanged to the test set. Results will include catch rate vs. time, so the
   conclusion doesn't hinge on 300 ms.
+**Decision 3: false-alarm budget** (`graspwarn/evaluate.py`: `PRIMARY_FAR`, `SECONDARY_FARS`)
+- All methods are tuned to the same false-alarm rate so catch rates are comparable (any detector
+  can catch everything if it alarms on everything). Attempts always run to the end; alarms are
+  recorded, not acted on.
+- **Primary budget: 5%** (1 in 20 training successes would be interrupted). Used for tuning and
+  for the main conclusion. With 442 training successes the threshold rests on ~22 of them (stable),
+  and the 176 test successes (~9 expected false alarms) can check that it holds (~2–8%).
+- **1% as a secondary point** on the trade-off curve only. It's closer to what a real robot
+  tolerates, but its threshold rests on ~4 successes and its test rate can't be verified here, so
+  it's flagged low-confidence. Lower budgets get tested properly on the later ~5%-failure test sets,
+  where false alarms would otherwise be as common as real failures.
 - **Main dataset generated** (`experiments/05_dataset.py`, seed 20261205, `runs/05_main/`, not in git):
   1,000 attempts. The split was assigned by attempt before simulating: 700 train / 300 test.
   Overall: 618 success, 139 miss, 214 slip, 29 unstable, so **36.4% failures with slips 61% of them**.

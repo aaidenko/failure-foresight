@@ -13,7 +13,7 @@ from __future__ import annotations
 import numpy as np
 
 from .observe import stream
-from .sim import LIFT_START
+from .sim import LIFT_START, PHASE_START
 
 
 class Detector:
@@ -54,7 +54,52 @@ class FollowCheckerV0(Detector):
         return float(lag[-self.persist:].min())
 
 
+CUBE_WIDTH = 0.04   # nominal size of the object being picked: known to the robot, same for every attempt
+
+
+class GapFollowChecker(Detector):
+    """Method 1, strong version (decision 4, 2026-12-05): gap rule OR follow rule.
+
+    gap(t)    = cube width - finger gap, held for `persist` steps (from close start). > 0 means the
+                fingers closed narrower than the cube, i.e. on an edge or on nothing.
+    follow(t) = FollowCheckerV0 lag (gripper rise - tracked cube rise), held for `persist` steps.
+    score     = max(gap / gap_scale, follow / follow_scale)
+
+    Equal split: each scale is the 97.5th percentile of that rule's window max over TRAINING successes,
+    so on its own each rule would interrupt ~2.5% of them. The overall 5% threshold is then set by
+    evaluate.threshold_for_far like every other method. `fit` receives success observations only;
+    the defaults are the values fit on the 05_main training set.
+    """
+    name = "gap_follow_checker"
+
+    def __init__(self, persist: int = 2, gap_scale: float = 0.0017, follow_scale: float = 0.0118):
+        self.persist, self.gap_scale, self.follow_scale = persist, gap_scale, follow_scale
+        self._follow = FollowCheckerV0(persist)
+
+    def gap_score(self, view):
+        t = len(view["t"]) - 1
+        if t < PHASE_START["close"]:
+            return -1.0
+        deficit = CUBE_WIDTH - view["fingers"].sum(1)
+        return float(deficit[max(PHASE_START["close"], t - self.persist + 1): t + 1].min())
+
+    def score(self, view):
+        return max(self.gap_score(view) / self.gap_scale, self._follow.score(view) / self.follow_scale)
+
+    def fit(self, success_observations: list[dict], q: float = 0.975) -> "GapFollowChecker":
+        from .evaluate import DEADLINE_STEP, WINDOW_START
+        from .observe import stream
+        gaps, follows = [], []
+        for obs in success_observations:
+            g, f = zip(*[(self.gap_score(v), self._follow.score(v)) for _, v in stream(obs)])
+            gaps.append(max(g[WINDOW_START: DEADLINE_STEP + 1]))
+            follows.append(max(f[WINDOW_START: DEADLINE_STEP + 1]))
+        self.gap_scale, self.follow_scale = float(np.quantile(gaps, q)), float(np.quantile(follows, q))
+        return self
+
+
 REGISTRY: dict[str, Detector] = {
     FollowCheckerV0.name: FollowCheckerV0(),
+    GapFollowChecker.name: GapFollowChecker(),
     # add yours here, e.g.  "follow_checker": MyFollowChecker(),
 }

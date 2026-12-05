@@ -62,6 +62,21 @@ the simulator and explains the maths. Predictions stay, as one qualitative sente
   tolerates, but its threshold rests on ~4 successes and its test rate can't be verified here, so
   it's flagged low-confidence. Lower budgets get tested properly on the later ~5%-failure test sets,
   where false alarms would otherwise be as common as real failures.
+**Decision 4: what detectors see** (`GapFollowChecker` in `graspwarn/detectors.py`, `experiments/06_strong_checker.py`)
+- Every method gets every real-robot signal, including the finger gap.
+- Training-set check: the noisy finger gap just before the lift is ~2.8 cm for misses vs ~4.0 cm
+  for successes and slips. A single "gap too small" rule at 5% false alarms catches 96% of misses
+  and 17% of slips, all before the lift. Without it, learned methods would "win" on misses trivially.
+- So **the simple checker gets the gap rule too**: alarm if the fingers close narrower than the
+  4 cm cube (a size the robot knows) OR the cube doesn't follow the gripper, each held 2 steps.
+- **Combining the two rules: equal split.** Each rule is scaled so that alone it would interrupt
+  2.5% of training successes (fit: gap 0.17 cm, follow 1.18 cm), then one 5% threshold is set on
+  the combined score. Alternatives (training only): a shared cm threshold let 9% of misses
+  through; a split tuned on training failures gained ~1 point on slips (noise) and would make the
+  baseline partly learned.
+- Training numbers at 5%: follow-only catches 82% of misses (+250 ms) and 53% of slips (+250 ms).
+  Gap + follow catches **100% of misses (median −500 ms, before lift)** and **53% of slips (+250 ms)**.
+  Misses are now solved by the baseline, so **slips are where the methods will be told apart.**
 - **Main dataset generated** (`experiments/05_dataset.py`, seed 20261205, `runs/05_main/`, not in git):
   1,000 attempts. The split was assigned by attempt before simulating: 700 train / 300 test.
   Overall: 618 success, 139 miss, 214 slip, 29 unstable, so **36.4% failures with slips 61% of them**.

@@ -77,6 +77,29 @@ the simulator and explains the maths. Predictions stay, as one qualitative sente
 - Training numbers at 5%: follow-only catches 82% of misses (+250 ms) and 53% of slips (+250 ms).
   Gap + follow catches **100% of misses (median −500 ms, before lift)** and **53% of slips (+250 ms)**.
   Misses are now solved by the baseline, so **slips are where the methods will be told apart.**
+**Decision 5: method 2, the direct failure predictor** (`graspwarn/methods/`, `experiments/07_failure_predictor.py`)
+- **Methods 2 and 3 share everything except the training target**: same per-step features
+  (`methods/features.py`), same model size, same training data, same threshold rule. Any gap
+  between them is then down to forecasting the cube's motion versus learning the label.
+- Two encoders compared: **B** a window MLP over the last 500 ms (~14k params) and **C** a GRU
+  over the whole history (~10k params). Target **A**: every window step gets the final outcome.
+- Training: 5-fold CV by attempt inside the training split, with 3 noise draws per attempt; epochs
+  picked from the mean held-out loss curve. The 5% threshold is set on out-of-fold (OOF) scores of
+  training successes, since in-sample scores are overconfident. The test split is untouched.
+- **Bug found on the way:** input scaling has to come from the rows the score is judged on. Stats
+  over every row squashed the cube-lag signal (cube height varies far more before the grasp), and
+  a near-zero std on the gripper command blew up look-back rows. Fix: window-row stats, std floor
+  1e-3, clip to ±5. The first, accidental run looked good for the wrong reason (it silenced early
+  steps), the second looked bad for the wrong reason; only the third is trustworthy.
+- **Training OOF results at 5% false alarms** (the checker gets 100% of misses at −500 ms and 53% of slips at +250 ms):
+  window MLP catches **78% of slips (+150 ms)**, rerun with another seed **82%**; GRU **73%** / **72%**.
+  Both catch all misses. Paired: the MLP catches ~40 slips the checker misses; the checker catches
+  1–2 that the MLP misses. The full-history GRU doesn't beat the 500 ms window (it overfits sooner).
+- **Ablation (MLP without command features): 67% of slips.** About 11 points of the gain come
+  from the commands. They are "target − measured gripper position", and the measurement is the
+  robot's exact encoder reading, so they carry a noise-free gripper position (and its sag under a
+  heavy cube), while the observed `tcp` has 1 mm noise. That's allowed by the rules but makes the
+  noise model inconsistent: open question for the next decision.
 - **Main dataset generated** (`experiments/05_dataset.py`, seed 20261205, `runs/05_main/`, not in git):
   1,000 attempts. The split was assigned by attempt before simulating: 700 train / 300 test.
   Overall: 618 success, 139 miss, 214 slip, 29 unstable, so **36.4% failures with slips 61% of them**.

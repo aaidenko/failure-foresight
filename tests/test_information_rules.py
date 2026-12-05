@@ -111,3 +111,12 @@ def test_detector_source_does_not_touch_ground_truth():
         for pat in FORBIDDEN:
             m = re.search(pat, src)
             assert m is None, f"{f.name}: forbidden ground-truth access {m.group(0)!r}"
+
+
+@pytest.mark.parametrize("arch", ["mlp", "gru"])
+def test_learned_batch_path_matches_streaming(attempt, arch):
+    """score_all (used for speed in training/eval) must equal the causal streaming scores."""
+    from graspwarn.methods.predictor import FailurePredictor
+    _, obs = attempt
+    det = FailurePredictor(arch)
+    np.testing.assert_allclose(det.score_all(obs), run_detector(det, obs), rtol=1e-4, atol=1e-6)

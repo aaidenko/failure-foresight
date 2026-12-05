@@ -12,24 +12,10 @@ from __future__ import annotations
 
 import numpy as np
 
-from .observe import stream
 from .sim import LIFT_START, PHASE_START
 
 
-class Detector:
-    name = "base"
-
-    def reset(self) -> None:
-        """Called before each attempt. Clear any per-attempt state here."""
-
-    def score(self, view: dict) -> float:
-        """view: observation prefix (steps 0..t) plus per-attempt constants. Return a float."""
-        raise NotImplementedError
-
-
-def run_detector(det: Detector, obs: dict) -> np.ndarray:
-    det.reset()
-    return np.array([float(det.score(view)) for _, view in stream(obs)])
+from .detector_base import Detector, run_detector  # noqa: E402,F401  (re-exported)
 
 
 class FollowCheckerV0(Detector):
@@ -103,3 +89,13 @@ REGISTRY: dict[str, Detector] = {
     GapFollowChecker.name: GapFollowChecker(),
     # add yours here, e.g.  "follow_checker": MyFollowChecker(),
 }
+
+
+def _register_learned():
+    from .methods.predictor import FailurePredictor   # untrained stand-ins: the tests check wiring + causality
+    for arch in ("mlp", "gru"):
+        d = FailurePredictor(arch)
+        REGISTRY[d.name] = d
+
+
+_register_learned()

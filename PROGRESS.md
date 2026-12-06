@@ -215,6 +215,35 @@ beats pure learning here.
   70% of slips). Mass is readable by ~250 ms, but the pre-lift slip catches (~30% for method 2)
   are out of its reach. It needs far less data than method 2 to get there.
 
+## 2026-12-06: Test set, run once
+
+Frozen setup from decision 11; full output in `results/test_results.txt`, figure `figures/10_test_catch_vs_time.png`.
+
+| Method | False alarms | Misses | Slips [95% CI] | Median alarm | Slips @1% |
+|---|---|---|---|---|---|
+| Checker | 5.7% | 98% | 61% [50–72] | +250 ms | 57% |
+| Method 2, window MLP | 5.7% | 100% | **84% [74–91]** | +150 ms | 67% |
+| Method 2, GRU | 5.7% | 100% | 73% [61–82] | +200 ms | 53% |
+| Method 3, 250 ms | 2.8% | 93% | 63% [51–73] | +150 ms | 51% |
+| Method 3, 500 ms | 7.4% | 93% | 61% [50–72] | +150 ms | 49% |
+| Method 3, 1 s | 5.1% | 95% | 61% [50–72] | +150 ms | 44% |
+| Method 4, physics-informed | 5.7% | 98% | 74% [63–83] | +200 ms | 60% |
+
+- **Test matches training closely** (training out-of-fold: 56 / 84 / 74 / 56–63 / 69%). Nothing was
+  overfit to the training split, and the measured false-alarm rates land near the 5% target (2.8–7.4%).
+- **Paired on test slips** (only-A / only-B, exact McNemar): window MLP vs checker 17/1 (p = 0.0001);
+  method 4 vs checker 9/0 (p = 0.004); every world model vs checker ~6/6 (p = 1); world models vs
+  window MLP 0/15–16 (p < 0.0001); GRU vs window MLP 0/8 (p = 0.008); method 4 vs window MLP 3/10
+  (p = 0.09). With a Holm correction over the 11 tests, the MLP and method 4 wins over the checker and
+  the MLP's wins over the world models and GRU hold. GRU vs checker (p = 0.039 raw) does not.
+- **Research question:** the world model does not warn earlier than the checker at matched false
+  alarms in a way that catches more slips. Its alarms come ~100 ms earlier among the slips it does
+  catch, but by the deadline it has the same catch rate. Learning the outcome directly does much better.
+- **Surprises:** the checker missed one test miss (98%), its first ever. At 1% the world models lose
+  a third of the misses (60–72%), because their thresholds rise above what a closed-on-air grip produces.
+- **Next:** the planned follow-ups (camera tracker, varying the lift command, closed-loop recovery,
+  ~5% failure test sets, method 4 torque ablation and counterfactuals) now run against this frozen result.
+
 **Decision 11: freeze everything, then one test run** (`experiments/10_final_test.py`, `results/final_frozen.json`)
 - Frozen methods: checker; method 2 window MLP and GRU; method 3 world model (option A) at 250 ms,
   500 ms and 1 s; method 4. Learned methods are the mean of their 5 fold models, with thresholds

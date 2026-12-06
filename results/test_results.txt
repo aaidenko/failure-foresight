@@ -1,0 +1,36 @@
+TEST SET: 176 successes, 43 misses, 70 slips
+
+--- target false-alarm rate 5% (thresholds frozen from training) ---
+method                            false alarms  misses caught    slips caught [95% CI]  median alarm
+checker                                   5.7%            98%       61% [50%–72%]        +250 ms
+method 2 (window MLP)                     5.7%           100%       84% [74%–91%]        +150 ms
+method 2 (GRU)                            5.7%           100%       73% [61%–82%]        +200 ms
+method 3 (world model, 250 ms)            2.8%            93%       63% [51%–73%]        +150 ms
+method 3 (world model, 500 ms)            7.4%            93%       61% [50%–72%]        +150 ms
+method 3 (world model, 1 s)               5.1%            95%       61% [50%–72%]        +150 ms
+method 4 (physics-informed)               5.7%            98%       74% [63%–83%]        +200 ms
+
+--- target false-alarm rate 1% (thresholds frozen from training) ---
+method                            false alarms  misses caught    slips caught [95% CI]  median alarm
+checker                                   2.8%            98%       57% [45%–68%]        +250 ms
+method 2 (window MLP)                     0.0%           100%       67% [56%–77%]        +250 ms
+method 2 (GRU)                            0.0%           100%       53% [41%–64%]        +250 ms
+method 3 (world model, 250 ms)            0.0%            60%       51% [40%–63%]        +200 ms
+method 3 (world model, 500 ms)            1.1%            67%       49% [37%–60%]        +200 ms
+method 3 (world model, 1 s)               0.6%            72%       44% [33%–56%]        +200 ms
+method 4 (physics-informed)               1.7%            98%       60% [48%–71%]        +250 ms
+
+Paired comparisons on test slips at 5% (A-only / B-only catches, exact McNemar p):
+  method 2 (window MLP)            vs checker               :  17 /   1   p = 0.00014
+  method 2 (GRU)                   vs checker               :  10 /   2   p = 0.039
+  method 3 (world model, 250 ms)   vs checker               :   7 /   6   p = 1
+  method 3 (world model, 500 ms)   vs checker               :   6 /   6   p = 1
+  method 3 (world model, 1 s)      vs checker               :   6 /   6   p = 1
+  method 4 (physics-informed)      vs checker               :   9 /   0   p = 0.0039
+  method 2 (GRU)                   vs method 2 (window MLP) :   0 /   8   p = 0.0078
+  method 3 (world model, 250 ms)   vs method 2 (window MLP) :   0 /  15   p = 6.1e-05
+  method 3 (world model, 500 ms)   vs method 2 (window MLP) :   0 /  16   p = 3.1e-05
+  method 3 (world model, 1 s)      vs method 2 (window MLP) :   0 /  16   p = 3.1e-05
+  method 4 (physics-informed)      vs method 2 (window MLP) :   3 /  10   p = 0.092
+
+wrote figures/10_test_catch_vs_time.png and results/test_results.json

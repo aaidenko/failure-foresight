@@ -16,11 +16,42 @@ simulator's exact state. The detectors see only noisy observations.
 | 1. One success + one miss, height plot, checker decision time | ✅ done |
 | 2. Produce slips (cube lifts, then falls) | ✅ done: 10 slips in a 64-attempt physics sweep |
 | 3. Randomized hidden-factor dataset (1,000 attempts, 70/30 split by attempt) | ✅ 36% failures, 61% of them slips (failure rate inflated for statistical power) |
-| 4. Compare checker vs. direct failure predictor vs. world model at matched false-alarm rate | rules fixed: 300 ms deadline, 5% false-alarm budget (1% secondary); baseline = gap + follow checker; methods 2 and 3 trained; training-CV comparison done (method 2 84% of slips, method 4 69%, world model 56–63%, checker 56%); test set not yet used |
+| 4. Compare checker vs. direct failure predictor vs. world model at matched false-alarm rate | ✅ test set run once (2026-12-06): see Main result |
 | 5. Camera-based cube tracker replaces noisy state | — |
 | 6. Vary the lift command; test whether the world model uses the action | — |
 | 7. Closed loop: act on the alarm (stop, set down, re-grasp) and count failures turned into successes vs. time lost to false alarms; tests whether the 300 ms deadline leaves enough time | planned |
-| 8. Method 4, physics-informed: estimate effective mass (arm sag), grasp off-centring (finger asymmetry) and friction capacity from proprioception, alarm on a low friction safety factor; compare with method 2 on catches, data efficiency (learning curves), the ~5% failure test sets, and hidden-factor counterfactuals | built; training CV + learning curves done; torque ablation, ~5% sets and counterfactuals later |
+| 8. Method 4, physics-informed: estimate effective mass (arm sag), grasp off-centring (finger asymmetry) and friction capacity from proprioception, alarm on a low friction safety factor; compare with method 2 on catches, data efficiency (learning curves), the ~5% failure test sets, and hidden-factor counterfactuals | ✅ on main test set; torque ablation, ~5% sets and counterfactuals later |
+
+## Main result (test set, run once with everything frozen)
+
+![test catch vs time](figures/10_test_catch_vs_time.png)
+
+300 held-out attempts (176 successes, 43 misses, 70 slips). Every threshold was set on training data to
+interrupt 5% of successes, and committed before the test run (`results/final_frozen.json`).
+
+| Method | False alarms (test) | Misses caught | Slips caught by 300 ms [95% CI] | Median alarm (slips) |
+|---|---|---|---|---|
+| 1. Checker: gap rule + "cube follows gripper" | 5.7% | 98% | 61% [50–72%] | +250 ms |
+| 2. Direct failure predictor, 500 ms window MLP | 5.7% | 100% | **84% [74–91%]** | **+150 ms** |
+| 2. Direct failure predictor, GRU (whole history) | 5.7% | 100% | 73% [61–82%] | +200 ms |
+| 3. World model, 250 ms forecast | 2.8% | 93% | 63% [51–73%] | +150 ms |
+| 3. World model, 500 ms forecast | 7.4% | 93% | 61% [50–72%] | +150 ms |
+| 3. World model, 1 s forecast | 5.1% | 95% | 61% [50–72%] | +150 ms |
+| 4. Physics-informed checker (gap + micro-slip + arm-sag mass) | 5.7% | 98% | 74% [63–83%] | +200 ms |
+
+**Answer to the research question: no, not on this data.** The small action-conditioned world model
+catches no more slips than the simple checker at the same false-alarm rate (paired: 7 vs 6 slips only one
+of them caught, p = 1). Its alarms are about 100 ms earlier among the slips it does catch. A direct failure
+predictor of the same size and inputs does much better (17 vs 1, p = 0.0001), and so does a physics-informed
+checker that reads the cube's weight from the arm's sag (9 vs 0, p = 0.004). Both stay significant after a
+Holm correction for the 11 paired tests. Method 4 vs method 2 is not significant (3 vs 10, p = 0.09).
+Why the world model falls short: its forecasts of the noisy tracked cube mostly follow the average path, so
+it reacts once the cube's motion changes. The cues that predict a slip early (a heavy cube's sag, the grip's
+fine state) don't change where the cube is about to be. At 1% false alarms the ranking holds (window MLP 67%,
+method 4 60%, checker 57%, world models 44–51%).
+
+Caveats: one simulated arm and cube; failure rate inflated to 36% for statistical power; 70 test slips, so
+intervals are wide; the tracked cube position is the true position plus 4 mm noise, not a real camera tracker yet.
 
 ## Result so far (milestone 1)
 
@@ -54,6 +85,14 @@ python experiments/01_first_lift.py   # ~10 s; writes figures/01_first_lift.png
 python experiments/02_slip_search.py  # ~40 s; 64 attempts -> runs/02_slip_search/
 python experiments/02b_plot_slips.py  # writes figures/02_slips.png
 python tests/test_determinism.py      # an attempt must not depend on the attempt before it
+python experiments/05_dataset.py      # ~11 min; main dataset, 1,000 attempts -> runs/05_main/
+python experiments/06_strong_checker.py
+python experiments/07_failure_predictor.py    # method 2, ~7 min
+python experiments/08_world_model.py 5; python experiments/08_world_model.py 10; python experiments/08_world_model.py 20
+python experiments/08b_compare_train.py
+python experiments/09_physics_checker.py      # method 4 + learning curves
+python experiments/10_final_test.py freeze && python experiments/10_final_test.py run
+python -m pytest -q                   # information rules, labels, evaluation
 ```
 
 On Linux with a GPU driver, skip the `brew` step.
@@ -76,7 +115,11 @@ The dashboard has two tabs:
 
 - `graspwarn/sim.py`: environment, scripted attempt with fixed phase timings, ground-truth labels
 - `graspwarn/observe.py`: noise model: what detectors are allowed to see
-- `graspwarn/checkers.py`: method 1, the gripper-follow checker
+- `graspwarn/checkers.py`: legacy follow checker (experiments 01–02)
+- `graspwarn/labels.py`, `graspwarn/evaluate.py`: outcome labels; deadline, false-alarm budget and scoring
+- `graspwarn/detectors.py`: detector interface and method 1 (gap + follow checker)
+- `graspwarn/methods/`: shared features, method 2 (`predictor.py`), method 3 (`world_model.py`), method 4 (`physics.py`)
+- `results/`: frozen thresholds and the test-set results
 - `graspwarn/store.py`: on-disk format for attempts (`runs/<experiment>/`), shared by experiments and the dashboard
 - `graspwarn/render.py`, `graspwarn/run_one.py`: replay videos; one-attempt runner the dashboard calls in a subprocess
 - `app.py`: Streamlit dashboard

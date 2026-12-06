@@ -28,7 +28,7 @@ GROUND_TRUTH_KEYS = frozenset({"cube", "cube_q", "is_grasped", "params", "label"
 
 @dataclass
 class NoiseModel:
-    tcp_std: float = 0.001      # m
+    tcp_std: float = 0.0001     # m. Encoder-level (decision 6, 2026-12-05); was 1 mm through experiment 07 v1
     finger_std: float = 0.0005  # m
     cube_std: float = 0.004     # m, per axis, independent per step (stand-in for a tracker)
 

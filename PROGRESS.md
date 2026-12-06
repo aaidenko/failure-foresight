@@ -100,6 +100,18 @@ the simulator and explains the maths. Predictions stay, as one qualitative sente
   robot's exact encoder reading, so they carry a noise-free gripper position (and its sag under a
   heavy cube), while the observed `tcp` has 1 mm noise. That's allowed by the rules but makes the
   noise model inconsistent: open question for the next decision.
+**Decision 6: encoder-precise gripper position for everyone** (`NoiseModel.tcp_std` 1 mm → 0.1 mm)
+- Removes the precision mismatch: the commands no longer carry a cleaner gripper position than the
+  observed `tcp`. Only the observation noise was re-drawn; the simulations are unchanged.
+  (Experiments 01–02 used 1 mm, so rerunning them now gives slightly different numbers.)
+- Checker refit (follow scale 1.13 cm): 100% of misses (−500 ms), **56% of slips (+250 ms)**, up from 53%.
+- Method 2, training OOF at 5%: window MLP **84% of slips (+150 ms)**, seed rerun **84%**; GRU **74%** / **74%**.
+  Paired vs the checker: the MLP catches ~42 slips it misses, the checker catches 0–1 the MLP misses.
+  At 1%: MLP 58–67%, checker 49%.
+- Ablation without command features is still **65%**. The information is now the same (the
+  command is target − gripper position, and both parts are known), so the remaining ~19 points
+  are learnability: the command hands the model the arm's tracking error (its sag under the
+  cube's load) ready-made. That's a legitimate computed signal, so the commands stay in.
 - **Main dataset generated** (`experiments/05_dataset.py`, seed 20261205, `runs/05_main/`, not in git):
   1,000 attempts. The split was assigned by attempt before simulating: 700 train / 300 test.
   Overall: 618 success, 139 miss, 214 slip, 29 unstable, so **36.4% failures with slips 61% of them**.

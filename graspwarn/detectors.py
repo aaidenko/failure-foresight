@@ -58,7 +58,7 @@ class GapFollowChecker(Detector):
     """
     name = "gap_follow_checker"
 
-    def __init__(self, persist: int = 2, gap_scale: float = 0.0017, follow_scale: float = 0.0118):
+    def __init__(self, persist: int = 2, gap_scale: float = 0.0017, follow_scale: float = 0.0113):
         self.persist, self.gap_scale, self.follow_scale = persist, gap_scale, follow_scale
         self._follow = FollowCheckerV0(persist)
 

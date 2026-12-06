@@ -164,6 +164,35 @@ the simulator and explains the maths. Predictions stay, as one qualitative sente
 - **Prediction (before running):** B gains a few points of slips over A, mostly by not raising
   alarms on uncertain moments like lift onset, but stays far behind method 2.
 
+**Planned: method 4, physics-informed (milestone 8).** Tests whether built-in physics structure
+beats pure learning here. Estimate the cube's effective mass from the arm's tracking error (sag)
+during the first lift steps, and the grip's friction margin from finger gap and grip command; alarm
+when the estimated safety factor (friction capacity / required force, including torque from an
+off-centre grasp) falls below a threshold set at the same 5% false-alarm budget. Same information
+rules as every detector (no true mass/friction/COM). Questions: does it match methods 2–3 with far
+fewer fitted parameters, does it need less training data (learning curves), and does it hold up
+better on the realistic ~5% failure test sets?
+
+**Option B results (training out-of-fold, 5% false alarms): worse than option A. The prediction was wrong.**
+
+| World model | A: largest predicted drop | B: P(true drop > 1 cm) | B sensitivity (0.5 / 2 cm line) |
+|---|---|---|---|
+| 250 ms | 63% of slips | 29% | 13% / 65% |
+| 500 ms | 56% | 38% | 24% / 63% |
+| 1 s | 59% | 51% | 36% / 58% |
+
+- B catches misses slightly better at longer horizons (99–100%) and, at 1 s, warns before the
+  lift on ~20% of slips. But during the lift it fires ~100 ms later than A: its curve only rises
+  once the predicted mean drop passes the 1 cm line, which is mostly after the deadline.
+- **Why it doesn't help:** the uncertainty it predicts is mostly the tracker's own noise and is
+  about the same for successes and slips (250 ms: 4.6 vs 4.7 mm; 1 s: 12 vs 18 mm). So the
+  probability is nearly a fixed squashing of A's predicted drop around the 1 cm line. That throws
+  away resolution: above the line almost everything scores ≈ 1, so the 5% threshold has to sit
+  near 1, where slips and the noisiest successes tie. A, by contrast, lets the threshold fall
+  wherever the successes put it.
+- The 2 cm line recovers A's level (58–65%) but doesn't beat it. It's reported only as
+  sensitivity, not adopted, since the line was fixed in advance. B adds nothing A doesn't have.
+
 **Planned: closed-loop recovery (milestone 7).** So far a "catch" only means the alarm fired before
 the deadline. Nothing reacts, and the cube still falls. Later experiment: when a detector alarms, the
 robot actually responds (stop lifting, set the cube down, re-grasp). Measure how many failures become

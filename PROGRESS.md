@@ -128,6 +128,32 @@ the simulator and explains the maths. Predictions stay, as one qualitative sente
   asymmetry, arm sag) unless they change the forecast. Longer horizons fire earlier but catch fewer
   at 5% false alarms.
 
+**Method 3 results (training out-of-fold, 5% false alarms;** `experiments/08b_compare_train.py`, `figures/08_train_catch_vs_time.png`**)**
+
+| Method | Misses caught | Slips @5% (median alarm) | Slips @1% |
+|---|---|---|---|
+| Checker (gap + follow) | 100% (−500 ms) | 56% (+250 ms) | 49% |
+| Method 2: failure predictor | 100% (−700 ms) | **84%** (+150 ms) | 67% |
+| Method 3: world model, 250 ms | 92% (0 ms) | 63% (+150 ms) | 43% |
+| Method 3: world model, 500 ms | 88% (−100 ms) | 56% (+150 ms) | 43% |
+| Method 3: world model, 1 s | 97% (−400 ms) | 59% (+150 ms) | 39% |
+
+- **The prediction was half right.** The world model does fall well short of method 2, but it
+  only ties the checker rather than beating it: 56–63% of slips vs 56% (±8 points with 144 slips).
+  It fires slightly earlier, though. Head to head, the 250 ms model catches 16 slips the checker
+  misses, and the checker catches 5 the model misses.
+- **Horizons barely matter for slips.** The 1 s model is the only one that warns before the lift
+  (~23% of slips alarmed by lift onset vs ~15% for the checker), and it catches the most misses
+  (97%). It also does worst at 1%: longer forecasts are noisier.
+- **It misses some misses** (3–12%) that the checker's simple gap rule catches, because its drop
+  score only fires when it predicts motion, not on a too-narrow grip.
+- Forecast losses sit close to the noise floor of the 4 mm tracked targets (held-out normalized MSE
+  0.22–0.28). The world model mostly forecasts the average path, so it only "sees" a slip once
+  the cube's motion starts to change, much like the checker.
+- Interpretation so far: on this data, a forecast-the-physics model is not better at foresight
+  than learning the outcome directly. Method 2 uses cues (grip asymmetry, arm tracking error)
+  that predict *whether* a slip will happen long before they change *where* the cube is next.
+
 **Planned: closed-loop recovery (milestone 7).** So far a "catch" only means the alarm fired before
 the deadline. Nothing reacts, and the cube still falls. Later experiment: when a detector alarms, the
 robot actually responds (stop lifting, set the cube down, re-grasp). Measure how many failures become

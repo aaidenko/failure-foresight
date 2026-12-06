@@ -20,7 +20,7 @@ simulator's exact state. The detectors see only noisy observations.
 | 5. Camera-based cube tracker replaces noisy state | — |
 | 6. Vary the lift command; test whether the world model uses the action | — |
 | 7. Closed loop: act on the alarm (stop, set down, re-grasp) and count failures turned into successes vs. time lost to false alarms; tests whether the 300 ms deadline leaves enough time | planned |
-| 8. Method 4, physics-informed: infer effective cube mass and grip friction margin from arm sag and early lift motion, predict slip from the friction-limit inequality; compare data efficiency and generalization (incl. the ~5% failure test sets) against the learned methods | planned |
+| 8. Method 4, physics-informed: estimate effective mass (arm sag), grasp off-centring (finger asymmetry) and friction capacity from proprioception, alarm on a low friction safety factor; compare with method 2 on catches, data efficiency (learning curves), the ~5% failure test sets, and hidden-factor counterfactuals | planned |
 
 ## Result so far (milestone 1)
 

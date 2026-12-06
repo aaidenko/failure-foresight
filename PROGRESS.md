@@ -165,13 +165,28 @@ the simulator and explains the maths. Predictions stay, as one qualitative sente
   alarms on uncertain moments like lift onset, but stays far behind method 2.
 
 **Planned: method 4, physics-informed (milestone 8).** Tests whether built-in physics structure
-beats pure learning here. Estimate the cube's effective mass from the arm's tracking error (sag)
-during the first lift steps, and the grip's friction margin from finger gap and grip command; alarm
-when the estimated safety factor (friction capacity / required force, including torque from an
-off-centre grasp) falls below a threshold set at the same 5% false-alarm budget. Same information
-rules as every detector (no true mass/friction/COM). Questions: does it match methods 2–3 with far
-fewer fitted parameters, does it need less training data (learning curves), and does it hold up
-better on the realistic ~5% failure test sets?
+beats pure learning here.
+- **Idea:** estimate the hidden physics from proprioception, then check the friction limit directly.
+  Effective cube mass comes from the arm's tracking error (sag) over the first lift steps. Grasp
+  off-centring comes from finger asymmetry and the tracked cube's offset from the gripper, which
+  sets the torque. The grip's friction capacity comes from the grip command and finger gap.
+  Score = 1 / estimated safety factor (capacity ÷ required force, including torque); one threshold
+  set at the same 5% false-alarm budget.
+- **Informed by methods 2–3:** method 2's edge came from exactly these cues (grip asymmetry, arm
+  tracking error), which predict *whether* a slip will happen before the cube moves. The world
+  model forecasts the average path, so it only reacts once motion changes. Method 4 makes those
+  cues explicit physical quantities, so it should anticipate like method 2 rather than react
+  like the world model, if the physics estimate is good enough.
+- **Known weak spot:** cube–finger friction isn't directly observable before the lift. Method 4
+  either uses the nominal friction range (a prior) or updates it from early micro-slip in the first
+  lift steps. Misses are handled by the same gap rule as the checker (the physics check alone
+  says nothing about a grip that closed on air).
+- **Fitted parameters:** a handful (sag-to-mass gain, friction prior, threshold), fit on training
+  data only. Same information rules as every detector (no true mass, friction or COM).
+- **Questions:** does it match method 2 with far fewer fitted parameters; does it need less
+  training data (learning curves at 50/100/200/all training attempts, vs method 2); does it hold
+  up better on the realistic ~5% failure test sets; and does it respond correctly when only a
+  hidden factor changes (replaying an attempt with a different mass or friction)?
 
 **Option B results (training out-of-fold, 5% false alarms): worse than option A. The prediction was wrong.**
 

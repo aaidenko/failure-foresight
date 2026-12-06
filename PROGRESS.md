@@ -215,6 +215,17 @@ beats pure learning here.
   70% of slips). Mass is readable by ~250 ms, but the pre-lift slip catches (~30% for method 2)
   are out of its reach. It needs far less data than method 2 to get there.
 
+**Decision 11: freeze everything, then one test run** (`experiments/10_final_test.py`, `results/final_frozen.json`)
+- Frozen methods: checker; method 2 window MLP and GRU; method 3 world model (option A) at 250 ms,
+  500 ms and 1 s; method 4. Learned methods are the mean of their 5 fold models, with thresholds
+  from out-of-fold training scores. Rule methods are fit on all training attempts.
+- Thresholds (5% / 1%) and the test noise seed (20261207) were committed **before** any test
+  attempt was scored. No method, threshold or choice changes after the test run; anything learned
+  from it goes to later experiments.
+- The test set has 176 successes, 43 misses and 70 slips (11 unstable excluded). Report: measured
+  false-alarm rate, catch rates with 95% intervals, median alarm time, and paired comparisons
+  (exact McNemar test on the slips one method catches and the other doesn't).
+
 **Method 4 results (training out-of-fold;** `experiments/09_physics_checker.py`, `figures/09_learning_curves_train.png`**)**
 
 | Training attempts used | Checker | Method 4: physics-informed | Method 2: failure predictor |

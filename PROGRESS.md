@@ -164,6 +164,13 @@ the simulator and explains the maths. Predictions stay, as one qualitative sente
 - **Prediction (before running):** B gains a few points of slips over A, mostly by not raising
   alarms on uncertain moments like lift onset, but stays far behind method 2.
 
+**Decision 9: world model versions in the final comparison** (2026-12-06)
+- **All three option A horizons go in: 250 ms, 500 ms and 1 s.** Option B is dropped: it did worse
+  than A at every horizon on training data, and it stays in the log as a negative result.
+- Cost: more methods compared on the same 70 test slips raises the chance that one looks better
+  just by luck. So the test-set report will show all horizons side by side, with intervals, rather
+  than picking the best one after the fact.
+
 **Planned: method 4, physics-informed (milestone 8).** Tests whether built-in physics structure
 beats pure learning here.
 - **Idea:** estimate the hidden physics from proprioception, then check the friction limit directly.

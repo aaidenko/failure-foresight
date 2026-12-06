@@ -144,3 +144,12 @@ def test_planned_target_matches_the_simulated_plan(attempt):
     tcp_before = np.vstack([rec["tcp"][:1], rec["tcp"][:-1]])
     small = np.abs(rec["action"][:, 2]) < 0.99
     np.testing.assert_allclose((z - tcp_before[:, 2])[small & lifting] / 0.1, rec["action"][small & lifting, 2], atol=2e-3)
+
+
+
+def test_physics_checker_batch_path_matches_streaming(attempt):
+    from graspwarn.methods.physics import PhysicsChecker
+    _, obs = attempt
+    rng = np.random.default_rng(3)
+    det = PhysicsChecker(lag_coef=rng.normal(0, 1e-3, (235 - LIFT_START, 3)), scales=(0.002, 0.01, 0.001))
+    np.testing.assert_allclose(det.score_all(obs), run_detector(det, obs), rtol=1e-9, atol=1e-12)

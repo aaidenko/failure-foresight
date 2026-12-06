@@ -21,7 +21,6 @@ from __future__ import annotations
 import numpy as np
 
 from ..detector_base import Detector
-from ..detectors import FollowCheckerV0, GapFollowChecker
 from ..sim import EPISODE_STEPS, LIFT_START
 from .features import planned_target
 
@@ -40,6 +39,7 @@ class PhysicsChecker(Detector):
         self.persist = persist
         self.lag_coef = np.zeros((EPISODE_STEPS - LIFT_START, 3)) if lag_coef is None else np.asarray(lag_coef)
         self.scales = tuple(scales)
+        from ..detectors import FollowCheckerV0, GapFollowChecker   # lazy: detectors registers this class
         self._gap = GapFollowChecker(persist)
         self._follow = FollowCheckerV0(persist)
 
@@ -64,20 +64,45 @@ class PhysicsChecker(Detector):
     def score(self, view):
         return max(s / c for s, c in zip(self.rule_scores(view), self.scales))
 
+    def _rules_all(self, obs: dict) -> np.ndarray:
+        """(3, T) raw rule scores for every step: gap, micro-slip, mass."""
+        from ..sim import PHASE_START
+        from .features import CUBE_WIDTH
+        T, p = len(obs["t"]), self.persist
+        def held(x, start):          # min over the last p steps, never reaching back before `start`
+            out = np.empty(T)
+            for t in range(T):
+                out[t] = x[max(start, t - p + 1): t + 1].min() if t >= start else np.nan
+            return out
+        gap = held(CUBE_WIDTH - obs["fingers"].sum(1), PHASE_START["close"])
+        gap = np.where(np.isnan(gap), -1.0, gap)
+        g = obs["tcp"][:, 2] - obs["tcp"][min(LIFT_START, T - 1), 2]
+        c = obs["tracked_cube"][:, 2] - obs["tracked_cube"][min(LIFT_START, T - 1), 2]
+        fol = np.where(np.arange(T) >= LIFT_START, held(g - c, LIFT_START), 0.0)
+        resid = np.full(T, np.nan)
+        resid[LIFT_START:] = self.raw_sag(obs)[LIFT_START:] - self.lag_coef[: T - LIFT_START] @ _poly(obs["plan"]["lift_speed"])
+        mass = np.where(np.arange(T) >= LIFT_START, held(resid, LIFT_START), -1.0)
+        return np.array([gap, fol, mass])
+
+    def score_all(self, obs: dict) -> np.ndarray:
+        """Batch path for speed; tests check it equals run_detector (the streaming path)."""
+        return (self._rules_all(obs) / np.array(self.scales)[:, None]).max(0)
+
     # ---- fitting (training data only) ----
     def fit(self, observations: list[dict], success_observations: list[dict]) -> "PhysicsChecker":
         """observations: any training attempts (no labels used) for the controller-lag model.
         success_observations: training successes, for the equal-split rule scales."""
         from ..evaluate import DEADLINE_STEP, WINDOW_START
-        from ..observe import stream
         V = np.stack([_poly(o["plan"]["lift_speed"]) for o in observations])
         S = np.stack([self.raw_sag(o)[LIFT_START:] for o in observations])
         self.lag_coef = np.linalg.lstsq(V, S, rcond=None)[0].T          # (steps, 3)
         q = 1 - (1 - 0.95) / N_RULES     # alone, each rule interrupts ~1/3 of the 5% budget
+        saved, self.scales = self.scales, (1.0, 1.0, 1.0)
         maxima = []
-        for o in success_observations:
-            rs = np.array([self.rule_scores(v) for t, v in stream(o) if WINDOW_START <= t <= DEADLINE_STEP])
-            maxima.append(rs.max(0))
+        for o in success_observations:      # per-rule window maxima via the (tested) batch path
+            rs = self._rules_all(o)[:, WINDOW_START: DEADLINE_STEP + 1]
+            maxima.append(rs.max(1))
         maxima = np.array(maxima)
+        self.scales = saved
         self.scales = tuple(float(np.quantile(maxima[:, i], q)) for i in range(N_RULES))
         return self

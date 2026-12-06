@@ -16,11 +16,11 @@ simulator's exact state. The detectors see only noisy observations.
 | 1. One success + one miss, height plot, checker decision time | ✅ done |
 | 2. Produce slips (cube lifts, then falls) | ✅ done: 10 slips in a 64-attempt physics sweep |
 | 3. Randomized hidden-factor dataset (1,000 attempts, 70/30 split by attempt) | ✅ 36% failures, 61% of them slips (failure rate inflated for statistical power) |
-| 4. Compare checker vs. direct failure predictor vs. world model at matched false-alarm rate | rules fixed: 300 ms deadline, 5% false-alarm budget (1% secondary); baseline = gap + follow checker; methods 2 and 3 trained; training-CV comparison done (method 2 84% of slips, world model 56–63%, checker 56%); test set not yet used |
+| 4. Compare checker vs. direct failure predictor vs. world model at matched false-alarm rate | rules fixed: 300 ms deadline, 5% false-alarm budget (1% secondary); baseline = gap + follow checker; methods 2 and 3 trained; training-CV comparison done (method 2 84% of slips, method 4 69%, world model 56–63%, checker 56%); test set not yet used |
 | 5. Camera-based cube tracker replaces noisy state | — |
 | 6. Vary the lift command; test whether the world model uses the action | — |
 | 7. Closed loop: act on the alarm (stop, set down, re-grasp) and count failures turned into successes vs. time lost to false alarms; tests whether the 300 ms deadline leaves enough time | planned |
-| 8. Method 4, physics-informed: estimate effective mass (arm sag), grasp off-centring (finger asymmetry) and friction capacity from proprioception, alarm on a low friction safety factor; compare with method 2 on catches, data efficiency (learning curves), the ~5% failure test sets, and hidden-factor counterfactuals | planned |
+| 8. Method 4, physics-informed: estimate effective mass (arm sag), grasp off-centring (finger asymmetry) and friction capacity from proprioception, alarm on a low friction safety factor; compare with method 2 on catches, data efficiency (learning curves), the ~5% failure test sets, and hidden-factor counterfactuals | built; training CV + learning curves done; torque ablation, ~5% sets and counterfactuals later |
 
 ## Result so far (milestone 1)
 

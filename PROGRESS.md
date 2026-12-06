@@ -215,6 +215,32 @@ beats pure learning here.
   70% of slips). Mass is readable by ~250 ms, but the pre-lift slip catches (~30% for method 2)
   are out of its reach. It needs far less data than method 2 to get there.
 
+**Method 4 results (training out-of-fold;** `experiments/09_physics_checker.py`, `figures/09_learning_curves_train.png`**)**
+
+| Training attempts used | Checker | Method 4: physics-informed | Method 2: failure predictor |
+|---|---|---|---|
+| 50 | 52% | 50% | 44% |
+| 100 | 52% | 52% | 58% |
+| 200 | 56% | 53% | 72% |
+| all (~545) | 56% | **69% (+200 ms)** | **84% (+150 ms)** |
+
+(Slips caught at 5% false alarms. All three catch 100% of misses at every size. At 1% with all
+data: checker 48%, method 4 58%, method 2 63%.)
+- **Prediction half right again.** With all data it lands between the checker and method 2, as
+  predicted (69% vs ~70%). But it is **not** more data-efficient: it only pulls away from the
+  checker with all ~545 attempts, while method 2 already leads at 200.
+- **Why it's data-hungry despite few parameters:** the mass rule alone catches only 28% of slips
+  (8% with 200 attempts). Successes include cubes up to ~0.3 kg, which also sag, so a heavy-but-held
+  cube and a slip-to-be overlap. With an equal 1/3-of-5% split, the mass rule's scale is the ~98th
+  percentile of success sag, which rests on the 2–3 most extreme successes. With 200 attempts that
+  estimate swings (2.1–3.2 mm across folds vs 1.8–2.0 with all data). The number of parameters isn't
+  the bottleneck; estimating an extreme tail from few successes is.
+- The two rules are complementary: micro-slip alone 54%, mass alone 28%, together 69%. The mass
+  rule mostly adds slips the cube's motion hasn't revealed yet.
+- So most of method 2's edge over the checker isn't explained by "notice the heavy cube": the
+  explicit physics version recovers about half of the 28-point gap.
+- Fixed in passing: importing `methods.physics` before `detectors` hit a circular import (the lazy import is now inside the class).
+
 **Option B results (training out-of-fold, 5% false alarms): worse than option A. The prediction was wrong.**
 
 | World model | A: largest predicted drop | B: P(true drop > 1 cm) | B sensitivity (0.5 / 2 cm line) |

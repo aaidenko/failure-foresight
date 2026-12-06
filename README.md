@@ -19,6 +19,7 @@ simulator's exact state. The detectors see only noisy observations.
 | 4. Compare checker vs. direct failure predictor vs. world model at matched false-alarm rate | rules fixed: 300 ms deadline, 5% false-alarm budget (1% secondary); baseline = gap + follow checker; method 2 trained (training-split CV only) |
 | 5. Camera-based cube tracker replaces noisy state | — |
 | 6. Vary the lift command; test whether the world model uses the action | — |
+| 7. Closed loop: act on the alarm (stop, set down, re-grasp) and count failures turned into successes vs. time lost to false alarms; tests whether the 300 ms deadline leaves enough time | planned |
 
 ## Result so far (milestone 1)
 

@@ -112,6 +112,11 @@ the simulator and explains the maths. Predictions stay, as one qualitative sente
   command is target − gripper position, and both parts are known), so the remaining ~19 points
   are learnability: the command hands the model the arm's tracking error (its sag under the
   cube's load) ready-made. That's a legitimate computed signal, so the commands stay in.
+**Planned: closed-loop recovery (milestone 7).** So far a "catch" only means the alarm fired before
+the deadline. Nothing reacts, and the cube still falls. Later experiment: when a detector alarms, the
+robot actually responds (stop lifting, set the cube down, re-grasp). Measure how many failures become
+successes, how much time false alarms cost, and whether 300 ms after lift onset really is still
+early enough to recover.
 - **Main dataset generated** (`experiments/05_dataset.py`, seed 20261205, `runs/05_main/`, not in git):
   1,000 attempts. The split was assigned by attempt before simulating: 700 train / 300 test.
   Overall: 618 success, 139 miss, 214 slip, 29 unstable, so **36.4% failures with slips 61% of them**.

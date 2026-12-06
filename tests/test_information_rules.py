@@ -120,3 +120,26 @@ def test_learned_batch_path_matches_streaming(attempt, arch):
     _, obs = attempt
     det = FailurePredictor(arch)
     np.testing.assert_allclose(det.score_all(obs), run_detector(det, obs), rtol=1e-4, atol=1e-6)
+
+
+
+@pytest.mark.parametrize("H", [5, 20])
+def test_world_model_batch_path_matches_streaming(attempt, H):
+    from graspwarn.methods.world_model import WorldModel
+    _, obs = attempt
+    det = WorldModel(H)
+    np.testing.assert_allclose(det.score_all(obs), run_detector(det, obs), rtol=1e-4, atol=1e-7)
+
+
+def test_planned_target_matches_the_simulated_plan(attempt):
+    """The world model's 'planned motion' input must equal what the script actually targeted."""
+    from graspwarn.methods.features import planned_target
+    rec, obs = attempt
+    k = np.arange(len(rec["t"]))
+    z, grip = planned_target(obs["plan"], k)
+    # the recorded command is (target - tcp_before) / 0.1 (unclipped while small); its grip part is exact
+    np.testing.assert_allclose(grip, rec["action"][:, 3], atol=1e-6)
+    lifting = k >= LIFT_START
+    tcp_before = np.vstack([rec["tcp"][:1], rec["tcp"][:-1]])
+    small = np.abs(rec["action"][:, 2]) < 0.99
+    np.testing.assert_allclose((z - tcp_before[:, 2])[small & lifting] / 0.1, rec["action"][small & lifting, 2], atol=2e-3)

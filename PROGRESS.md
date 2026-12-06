@@ -112,6 +112,22 @@ the simulator and explains the maths. Predictions stay, as one qualitative sente
   command is target − gripper position, and both parts are known), so the remaining ~19 points
   are learnability: the command hands the model the arm's tracking error (its sag under the
   cube's load) ready-made. That's a legitimate computed signal, so the commands stay in.
+**Decision 7: method 3, the world model** (`graspwarn/methods/world_model.py`, `experiments/08_world_model.py`)
+- Same inputs and size as method 2's window MLP, plus the robot's **planned** motion for the next
+  H steps (planned gripper height relative to now, planned grip). It doesn't get the recorded future
+  commands, which depend on future gripper positions and would leak. A test checks that the
+  planned motion matches what the script actually targeted.
+- Forecasts the **noisy tracked** cube position relative to the gripper at t..t+H (choice 1A). It
+  never sees outcome labels.
+- **Score: the largest predicted drop** of the cube relative to the gripper within the forecast
+  (choice 3A), relative to the model's own estimate of the current position.
+- **Horizons compared: 250 ms, 500 ms and 1 s** (choice 2). Same folds, noise draws and threshold rule
+  as method 2. It trains on every step from close start to 3.75 s, since forecasting has targets everywhere.
+- **Prediction (written before running):** the world model beats the checker but falls short of
+  method 2. Its targets carry 4 mm of noise, and a drop score can't use the subtler cues (grip
+  asymmetry, arm sag) unless they change the forecast. Longer horizons fire earlier but catch fewer
+  at 5% false alarms.
+
 **Planned: closed-loop recovery (milestone 7).** So far a "catch" only means the alarm fired before
 the deadline. Nothing reacts, and the cube still falls. Later experiment: when a detector alarms, the
 robot actually responds (stop lifting, set the cube down, re-grasp). Measure how many failures become

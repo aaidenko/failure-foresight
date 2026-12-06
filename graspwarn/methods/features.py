@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..sim import LIFT_START, PHASE_START
+from ..sim import CUBE_HALF, LIFT_START, PHASE_START
 
 CUBE_WIDTH = 0.04
 REF = PHASE_START["close"]
@@ -32,3 +32,33 @@ def step_features(view: dict) -> np.ndarray:
         (k - REF) * 0.05, (k - LIFT_START) * 0.05,
         np.broadcast_to(const, (T, 3)),
     ]).astype(np.float32)
+
+
+def planned_target(plan: dict, k: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The robot's own planned gripper height and grip command at steps k (known before acting).
+
+    Mirrors the scripted plan in sim.run_attempt: hover 10 cm above the cube during approach,
+    descend to cube height, close in place, then raise the target at lift_speed up to lift_height.
+    Uses only the plan, the fixed phase timings, and the nominal cube size: never recorded future data.
+    """
+    k = np.asarray(k)
+    z = np.where(k < PHASE_START["descend"], CUBE_HALF + 0.10, CUBE_HALF).astype(float)
+    lifting = k >= LIFT_START
+    z = np.where(lifting, CUBE_HALF + np.minimum(plan["lift_speed"] * (k - LIFT_START + 1), plan["lift_height"]), z)
+    grip = np.where(k >= PHASE_START["close"], plan["close_cmd"], 1.0)
+    return z, grip
+
+
+def plan_ahead(view_or_obs: dict, H: int) -> np.ndarray:
+    """(T, 2H) planned motion for the next H steps after each step t, relative to the gripper's measured
+    height at t: [z_target(t+1..t+H) - tcp_z(t), grip(t+1..t+H)]. Row t uses only step t + the plan."""
+    tcp_z = view_or_obs["tcp"][:, 2]
+    T = len(tcp_z)
+    k = np.arange(T)[:, None] + np.arange(1, H + 1)[None, :]
+    z, grip = planned_target(view_or_obs["plan"], k)
+    return np.concatenate([(z - tcp_z[:, None]) / 0.05, grip], axis=1).astype(np.float32)
+
+
+def cube_rel(view_or_obs: dict) -> np.ndarray:
+    """(T, 3) tracked cube position relative to the gripper: what the world model forecasts."""
+    return (view_or_obs["tracked_cube"] - view_or_obs["tcp"]).astype(np.float32)

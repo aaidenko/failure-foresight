@@ -124,10 +124,11 @@ def test_learned_batch_path_matches_streaming(attempt, arch):
 
 
 @pytest.mark.parametrize("H", [5, 20])
-def test_world_model_batch_path_matches_streaming(attempt, H):
-    from graspwarn.methods.world_model import WorldModel
+@pytest.mark.parametrize("prob", [False, True])
+def test_world_model_batch_path_matches_streaming(attempt, H, prob):
+    from graspwarn.methods.world_model import ProbWorldModel, WorldModel
     _, obs = attempt
-    det = WorldModel(H)
+    det = ProbWorldModel(H) if prob else WorldModel(H)
     np.testing.assert_allclose(det.score_all(obs), run_detector(det, obs), rtol=1e-4, atol=1e-7)
 
 

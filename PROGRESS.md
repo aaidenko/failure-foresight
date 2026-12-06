@@ -154,6 +154,16 @@ the simulator and explains the maths. Predictions stay, as one qualitative sente
   than learning the outcome directly. Method 2 uses cues (grip asymmetry, arm tracking error)
   that predict *whether* a slip will happen long before they change *where* the cube is next.
 
+**Decision 8: world model score option B** (`ProbWorldModel` in `graspwarn/methods/world_model.py`)
+- The forecaster also predicts its own uncertainty: a mean and a variance per future step, trained with
+  a Gaussian likelihood loss. Same network size otherwise, with the same folds and noise draws as option A.
+- Score = the highest probability, over the forecast, that the cube's **true** drop relative to the
+  gripper exceeds **1 cm** (pre-stated; 0.5 and 2 cm reported only as a sensitivity check).
+  The targets are noisy tracked positions, so the predicted spread includes the tracker's own 4 mm
+  noise. That noise is a known sensor spec, so it's subtracted before computing the probability.
+- **Prediction (before running):** B gains a few points of slips over A, mostly by not raising
+  alarms on uncertain moments like lift onset, but stays far behind method 2.
+
 **Planned: closed-loop recovery (milestone 7).** So far a "catch" only means the alarm fired before
 the deadline. Nothing reacts, and the cube still falls. Later experiment: when a detector alarms, the
 robot actually responds (stop lifting, set the cube down, re-grasp). Measure how many failures become

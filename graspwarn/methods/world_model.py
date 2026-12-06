@@ -82,3 +82,68 @@ class WorldModel(Detector):
             n.load_state_dict(s)
             nets.append(n)
         return cls(d["H"], nets, d["mean"], d["std"], d["tmean"], d["tstd"])
+
+
+# ---------- option B (decision 8, 2026-12-06): probability of a big drop ----------
+DROP_CM = 1.0                 # pre-stated "big drop" line; 0.5 and 2 cm are reported only as sensitivity
+TRACKER_STD = 0.004           # the tracker's known per-axis noise spec (a sensor property, not ground truth)
+TRUE_STD_FLOOR = 0.001        # m
+
+
+class ProbForecastMLP(ForecastMLP):
+    """Same network, twice the outputs: a mean and a log-variance per forecast step and axis."""
+
+    def __init__(self, H: int, hidden: int = 64):
+        super().__init__(H, hidden)
+        self.net[-1] = nn.Linear(hidden, 6 * (H + 1))
+
+    def forward(self, x):            # -> mean, log_var, each (N, H+1, 3), normalized units
+        y = self.net(x).view(-1, self.H + 1, 6)
+        return y[..., :3], y[..., 3:].clamp(-10, 6)
+
+
+class ProbWorldModel(WorldModel):
+    """Score = max_j P(true drop of the cube relative to the gripper by t+j exceeds DROP_CM).
+
+    The forecaster is trained on noisy tracked positions, so its predicted spread sigma_j covers
+    BOTH real uncertainty and the tracker's own noise. The tracker's noise spec is known, so it is
+    subtracted to get the spread of the TRUE position: s_j = sqrt(max(sigma_j^2 - TRACKER_STD^2, floor^2)).
+    The model's own current estimate mu_0 is the reference, as in option A:
+        drop_j ~ Normal(mu_0 - mu_j, s_j),   score = max_j Phi((mu_0 - mu_j - D) / s_j)
+    """
+
+    def __init__(self, H: int, nets=None, mean=None, std=None, tmean=None, tstd=None, drop_cm=DROP_CM):
+        if nets is None:
+            torch.manual_seed(0)
+            nets = [ProbForecastMLP(H)]
+        super().__init__(H, nets, mean, std, tmean, tstd)
+        self.drop = drop_cm / 100
+        self.name = f"world_model_prob_h{H}"
+
+    @torch.no_grad()
+    def forecast_dist(self, x):
+        """Ensemble mean and std (metres) of the forecast z of cube-minus-gripper, (N, H+1) each."""
+        mus, vars_ = [], []
+        for n in self.nets:
+            m, lv = n(torch.from_numpy(x))
+            mus.append(m[..., 2].numpy() * self.tstd[2] + self.tmean[2])
+            vars_.append(np.exp(lv[..., 2].numpy()) * self.tstd[2] ** 2)
+        mus, vars_ = np.array(mus), np.array(vars_)
+        mu = mus.mean(0)
+        return mu, np.sqrt(vars_.mean(0) + mus.var(0))     # mixture of the ensemble's Gaussians
+
+    def _scores(self, x):
+        mu, sd = self.forecast_dist(x)
+        s = np.sqrt(np.maximum(sd[:, 1:] ** 2 - TRACKER_STD ** 2, TRUE_STD_FLOOR ** 2))
+        zscore = ((mu[:, :1] - mu[:, 1:]) - self.drop) / s
+        return torch.special.ndtr(torch.from_numpy(zscore.astype(np.float64))).numpy().max(1)
+
+    @classmethod
+    def load(cls, path, drop_cm=DROP_CM):
+        d = torch.load(path, weights_only=False)
+        nets = []
+        for s in d["states"]:
+            n = ProbForecastMLP(d["H"])
+            n.load_state_dict(s)
+            nets.append(n)
+        return cls(d["H"], nets, d["mean"], d["std"], d["tmean"], d["tstd"], drop_cm)

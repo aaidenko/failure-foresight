@@ -5,9 +5,11 @@ attempt for augmentation, and the same seed-0 evaluation draw. Targets are the n
 position relative to the gripper at t..t+H (no labels). Epochs are picked from the mean held-out
 forecast loss, then the folds are retrained. Saves fold models + out-of-fold scores for 08b.
 
-  python experiments/08_world_model.py 10      # H = 10 steps (500 ms); also run 5 and 20
+  python experiments/08_world_model.py 10          # option A, H = 10 steps (500 ms); also run 5 and 20
+  PROB=1 python experiments/08_world_model.py 10   # option B: mean + variance, Gaussian likelihood loss
 """
 import json
+import os
 import pathlib
 import sys
 import time
@@ -22,10 +24,12 @@ from graspwarn import store  # noqa: E402
 from graspwarn.evaluate import WINDOW_START  # noqa: E402
 from graspwarn.methods.features import cube_rel, plan_ahead, step_features  # noqa: E402
 from graspwarn.methods.predictor import fit_scaling, normalize, windows  # noqa: E402
-from graspwarn.methods.world_model import ForecastMLP, WorldModel  # noqa: E402
+from graspwarn.methods.world_model import ForecastMLP, ProbForecastMLP, ProbWorldModel, WorldModel  # noqa: E402
 from graspwarn.observe import NoiseModel, observe  # noqa: E402
 
 H = int(sys.argv[1])
+PROB = os.environ.get("PROB") == "1"
+TAG = f"method3{'prob' if PROB else ''}_h{H}"
 SEED, K, N_AUG, MAX_EPOCHS = 20261205, 5, 3, 40
 T_LAST = 75 + WINDOW_START                   # train on forecast origins t = close start .. 3.75 s
 OUT = ROOT / "runs/models"
@@ -63,31 +67,38 @@ def train_fold(k, epochs):
     xt, yt = map(torch.from_numpy, arrays(tr_obs, mean, std, tmean, tstd))
     xv, yv = map(torch.from_numpy, arrays([eval_obs[i] for i in va_idx], mean, std, tmean, tstd))
     torch.manual_seed(SEED + k)
-    net = ForecastMLP(H)
+    net = ProbForecastMLP(H) if PROB else ForecastMLP(H)
     opt = torch.optim.AdamW(net.parameters(), lr=2e-3, weight_decay=1e-3)
     g = torch.Generator().manual_seed(SEED + k)
     curve = []
     for _ in range(epochs):
         net.train()
         for b in torch.randperm(len(xt), generator=g).split(512):
-            loss = ((net(xt[b]) - yt[b]) ** 2).mean()
+            loss = loss_fn(net(xt[b]), yt[b])
             opt.zero_grad(); loss.backward(); opt.step()
         net.eval()
         with torch.no_grad():
-            curve.append(((net(xv) - yv) ** 2).mean().item())
-    return WorldModel(H, [net], mean, std, tmean, tstd), curve
+            curve.append(loss_fn(net(xv), yv).item())
+    return (ProbWorldModel if PROB else WorldModel)(H, [net], mean, std, tmean, tstd), curve
+
+
+def loss_fn(out, y):
+    if not PROB:
+        return ((out - y) ** 2).mean()
+    mu, log_var = out                        # Gaussian negative log-likelihood (up to a constant)
+    return (0.5 * (log_var + (y - mu) ** 2 / log_var.exp())).mean()
 
 
 t0 = time.time()
 curves = [train_fold(k, MAX_EPOCHS)[1] for k in range(K)]
 mc = np.mean(curves, 0)
 best = int(np.argmin(mc)) + 1
-print(f"H={H}: held-out forecast loss {mc[0]:.3f} -> {mc[best - 1]:.3f} (best, epoch {best}) -> {mc[-1]:.3f}")
+print(f"{TAG}: held-out forecast loss {mc[0]:.3f} -> {mc[best - 1]:.3f} (best, epoch {best}) -> {mc[-1]:.3f}")
 oof = {}
 for k in range(K):
     det, _ = train_fold(k, best)
-    det.save(OUT / f"method3_h{H}_fold{k}.pt")
+    det.save(OUT / f"{TAG}_fold{k}.pt")
     for i in np.flatnonzero(fold == k):
         oof[ids[i]] = det.score_all(eval_obs[i])
-np.savez(OUT / f"method3_h{H}_oof.npz", **oof)
-print(f"H={H}: done in {time.time() - t0:.0f} s, epochs {best}")
+np.savez(OUT / f"{TAG}_oof.npz", **oof)
+print(f"{TAG}: done in {time.time() - t0:.0f} s, epochs {best}")

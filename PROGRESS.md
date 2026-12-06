@@ -195,6 +195,26 @@ beats pure learning here.
   up better on the realistic ~5% failure test sets; and does it respond correctly when only a
   hidden factor changes (replaying an attempt with a different mass or friction)?
 
+**Decision 10: method 4 design** (`graspwarn/methods/physics.py`, 2026-12-06)
+- First, a check on training data of which hidden factors drive slips (a logistic fit on the true
+  factors, standardized): **mass 3.0**, friction −0.5, COM offset 0.1, lift speed 0.0. Slip rate
+  climbs from 1% (50–80 g) to 78% (270–500 g). Arm sag (planned minus measured height, after removing
+  the speed-dependent controller lag) tracks mass weakly before the lift (r ≈ 0.17, the cube is on
+  the table) and well by 250–300 ms in (r ≈ 0.75). Finger asymmetry carries no signal (r ≈ 0).
+- **1A, no ground-truth calibration.** Grip force and finger material are fixed, so the safety
+  factor falls exactly as estimated mass rises, and the 5% threshold absorbs the sag-to-kg gain.
+  The controller-lag model is a per-step quadratic in lift speed, fit without labels or masses.
+- **2B, friction prior + micro-slip update.** The micro-slip rule (cube falling behind the
+  gripper) is the evidence that friction is lower than assumed. Alarm if the gap, micro-slip or
+  mass rule fires, each scaled to 1/3 of the 5% budget on training successes.
+- **3B, torque term dropped for now, kept as a planned later ablation.** It barely drives slips
+  in this dataset (weight 0.1).
+- Fit out-of-fold on the same 5 folds as methods 2–3, plus learning curves (50 / 100 / 200 /
+  all training attempts) against method 2.
+- **Prediction (before running):** method 4 lands between the checker and method 2 (roughly
+  70% of slips). Mass is readable by ~250 ms, but the pre-lift slip catches (~30% for method 2)
+  are out of its reach. It needs far less data than method 2 to get there.
+
 **Option B results (training out-of-fold, 5% false alarms): worse than option A. The prediction was wrong.**
 
 | World model | A: largest predicted drop | B: P(true drop > 1 cm) | B sensitivity (0.5 / 2 cm line) |

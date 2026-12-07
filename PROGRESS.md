@@ -244,6 +244,38 @@ Frozen setup from decision 11; full output in `results/test_results.txt`, figure
 - **Next:** the planned follow-ups (camera tracker, varying the lift command, closed-loop recovery,
   ~5% failure test sets, method 4 torque ablation and counterfactuals) now run against this frozen result.
 
+## 2026-12-06 (later): Making the world model better: decision queue
+
+**Diagnosis from the test run.** (1) It forecasts one average future, but grasps branch (they hold or
+they slip), so the average looks safe. (2) Most of what it predicts is the tracker's unpredictable
+4 mm noise. (3) It forecasts cube position, while the early cues (arm sag, grip state) live in
+proprioception. (4) The plan barely varies (only lift speed), so action conditioning is mostly unused.
+
+**Inspirations, at laptop scale:** [DreamZero](https://dreamzero0.github.io/) (NVIDIA; a 14B video
+diffusion "world action model" that jointly generates future video and actions) and
+[RoboJEPA](https://robojepa.github.io/) (action-conditioned latent world models that predict future
+embeddings from a frozen V-JEPA 2.1 encoder instead of pixels). Ours stay on proprioception and
+tracked positions; image-based versions wait for the camera tracker.
+
+**Decisions to make, in order:**
+- **Decision 12: fresh test set.** The first test set has now been used, so anything built after it
+  needs new held-out attempts. To decide: how many attempts, whether it's one shared set for all new
+  methods, and when it gets run.
+- **Decision 13: generative world model** (fixes 1 and 3). To decide: the model family (flow
+  matching, diffusion, or a simpler mixture-density network), what it generates (cube position,
+  finger gap, arm sag), the number of samples, and the score ("fraction of sampled futures where
+  the cube drops more than X").
+- **Decision 14: richer forecasts for the current model** (fixes 3, partly 1). To decide: which extra
+  channels to forecast, the number of mixture outcomes, and how the extra channels enter the score.
+- **Decision 15: latent world model** (fixes 2). To decide: the encoder (trained jointly, or frozen
+  from method 2), how to stop the latent collapsing (EMA target encoder or a variance penalty), and
+  the label-free score (distance from where healthy grasps go, or something else).
+- **Decision 16: "what if I act differently?"** (uses 4; joins milestones 6 and 7). To decide: which
+  recovery actions to imagine, how the dataset varies the plan so the model can learn them, and the
+  success measure (failures turned into successes vs time lost).
+- Same rules for all: same information rules and causality tests; training-split cross-validation
+  only until the fresh test set; one prediction sentence before each run.
+
 **Decision 11: freeze everything, then one test run** (`experiments/10_final_test.py`, `results/final_frozen.json`)
 - Frozen methods: checker; method 2 window MLP and GRU; method 3 world model (option A) at 250 ms,
   500 ms and 1 s; method 4. Learned methods are the mean of their 5 fold models, with thresholds

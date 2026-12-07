@@ -21,6 +21,11 @@ simulator's exact state. The detectors see only noisy observations.
 | 6. Vary the lift command; test whether the world model uses the action | — |
 | 7. Closed loop: act on the alarm (stop, set down, re-grasp) and count failures turned into successes vs. time lost to false alarms; tests whether the 300 ms deadline leaves enough time | planned |
 | 8. Method 4, physics-informed: estimate effective mass (arm sag), grasp off-centring (finger asymmetry) and friction capacity from proprioception, alarm on a low friction safety factor; compare with method 2 on catches, data efficiency (learning curves), the ~5% failure test sets, and hidden-factor counterfactuals | ✅ on main test set; torque ablation, ~5% sets and counterfactuals later |
+| 9. Fresh held-out test set for everything built after the first test run | planned (decision 12) |
+| 10. Generative world model (small DreamZero-style): sample many futures of cube position, finger gap and arm sag given the plan; alarm on the fraction that drop | planned (decision 13) |
+| 11. Richer forecasts for the current world model: also forecast arm sag and finger gap; two-outcome (holds / falls) mixture instead of one bell curve | planned (decision 14) |
+| 12. Latent world model (small RoboJEPA-style): predict the future embedding of the last 500 ms instead of positions; label-free alarm score | planned (decision 15) |
+| 13. World model for "what if I act differently?": choose the recovery (lift slower, set down, re-grasp) by imagining each option; joins milestones 6 and 7 | planned (decision 16) |
 
 ## Main result (test set, run once with everything frozen)
 

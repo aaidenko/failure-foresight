@@ -1,0 +1,18 @@
+{
+  "experiment": "12_fresh_test",
+  "decision": 12,
+  "n_attempts": 1000,
+  "master_seed": 20261224,
+  "env_seed_offset": 100000,
+  "generated": "2026-12-24",
+  "git_commit": "354f1a26258b071f5e592c9aad0e8f2cab4584a0",
+  "generation_code_sha256": {
+    "graspwarn/sim.py": "c787f5a9e060739dec07598b599e56473ce0521a93e8aa83b86e8451b3a7ae99",
+    "graspwarn/randomize.py": "002763a303b4d09a51b1080f76891e8f8496365ca434266d42ca555710e62d4c",
+    "graspwarn/labels.py": "25d0c8bd8909826be9615988b95673b53df58c1fab7cc15d7e14b2bbc28300fc",
+    "experiments/03_pilot.py": "03fec3395aeba1fa5841a4e9afaf82c9639022080dd902a4905e7e26579a134c"
+  },
+  "n_files": 1001,
+  "fingerprint_sha256": "4dab3b0eb16ddbbda11ffa4a6a263dad3f2d60ca3c240129d45aa3cb2094ebc8",
+  "opened": false
+}

@@ -10,12 +10,30 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import pathlib
 
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 RUNS = ROOT / "runs"
+# Sealed held-out sets (decision 12): nothing may read them until every method being compared is
+# frozen and committed. The final-run script unseals one by setting GRASPWARN_UNSEAL=<experiment>.
+SEALED = {"12_fresh_test"}
+UNSEAL_ENV = "GRASPWARN_UNSEAL"
+
+
+class SealedError(PermissionError):
+    pass
+
+
+def check_unsealed(experiment: str) -> None:
+    """Raise unless `experiment` is not sealed or has been explicitly unsealed for the final run."""
+    if experiment in SEALED and os.environ.get(UNSEAL_ENV) != experiment:
+        raise SealedError(f"runs/{experiment} is sealed until the final run (decision 12). "
+                          f"Freeze and commit every method first, then set {UNSEAL_ENV}={experiment}.")
+
+
 ARRAY_KEYS = ("t", "tcp", "cube", "cube_q", "fingers", "action", "is_grasped", "est_cube_xy", "aim")
 
 
@@ -59,6 +77,7 @@ def _upsert_index(path: pathlib.Path, row: dict):
 
 
 def load_attempt(experiment: str, attempt_id: str) -> dict:
+    check_unsealed(experiment)
     z = np.load(RUNS / experiment / f"{attempt_id}.npz")
     rec = {k: z[k] for k in ARRAY_KEYS}
     rec["params"] = json.loads(str(z["params"]))
@@ -68,7 +87,15 @@ def load_attempt(experiment: str, attempt_id: str) -> dict:
 
 
 def list_experiments() -> list[str]:
-    return sorted(p.name for p in RUNS.glob("*") if (p / "index.csv").exists())
+    """Experiments with an index, minus sealed ones (so the dashboard can't show them early)."""
+    return sorted(p.name for p in RUNS.glob("*") if (p / "index.csv").exists() and p.name not in SEALED)
+
+
+def read_index(experiment: str):
+    """The experiment's index.csv as a DataFrame (refuses sealed sets)."""
+    import pandas as pd
+    check_unsealed(experiment)
+    return pd.read_csv(RUNS / experiment / "index.csv", keep_default_na=False)
 
 
 def video_path(experiment: str, attempt_id: str) -> pathlib.Path:

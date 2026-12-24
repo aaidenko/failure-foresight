@@ -349,6 +349,40 @@ early enough to recover.
   Earlier "ms after lift" figures in this log (including the timings above) are 50 ms too
   early; `evaluate.ms_since_lift` uses the correct convention.
 
+## 2026-12-24: Decision 12: a fresh, sealed test set
+
+**Decision 12** (my choice, from Claude's options):
+- **Size: 1,000 attempts** (~11 min to simulate). Assuming the main dataset's outcome mix, that's
+  ~230 slips and ~590 successes: a slip catch rate near 50% carries about ±6 points, the 5%
+  false-alarm rate can be checked to about ±1.8 points, and a paired comparison can detect roughly
+  a 10-point gap. The old 300-attempt set could only detect ~20 points, which is why the world
+  models' tie with the checker (6 vs 6 slips only one of them caught) was inconclusive. Rejected:
+  300 (repeats that problem); 2,000 (fine, but smaller gains per extra attempt).
+- **One shared set, opened once**, after decisions 13–15 are frozen and committed. Every method is
+  compared on the same attempts with paired tests, and no design choice can react to its results.
+  The 7 methods frozen in decision 11 get scored on it too, which tests whether the first test
+  result replicates on new attempts. Rejected: a separate set per new model (3x the simulation and
+  no shared comparison); one set scored as each model freezes (later models would be designed
+  knowing how earlier ones did on it).
+- **Simulated now, then sealed**, so later code changes can't move it away from the conditions the
+  training data was made under. The simulator and labelling code have not changed since the main
+  dataset was generated.
+
+**How it's sealed** (`experiments/12_fresh_test.py`, `tests/test_sealed_test_set.py`)
+- New seeds: master seed 20261224, environment reset seeds 100000–100999 (earlier sets used 0–999).
+  Same hidden-factor ranges, nominal plan and simulator code as the main dataset. All 1,000
+  attempts are held out; there's no training part.
+- The generator prints progress only, no outcome counts. `graspwarn.store` refuses to load or list
+  the set unless `GRASPWARN_UNSEAL=12_fresh_test` is set, and a test fails if any other script
+  names it. The final-run script gets added to that test's allowlist only once it's written.
+- `results/12_fresh_test_seal.json` (committed) holds a SHA-256 fingerprint of every file and the
+  hashes of the generation code; a test checks both still match.
+- No prediction is logged now, because nothing is measured; predictions for the final comparison
+  get logged when the compared methods are frozen.
+- Note in passing: the pilot, tuning and main sets all reset the environment with seeds starting
+  at 0. That seed doesn't set the cube pose or any hidden factor (those come from each set's own
+  random generator), so their attempts still differ.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

@@ -44,6 +44,7 @@ if WINDOW_ONLY:
     T_LAST = DEADLINE_STEP
 OUT = ROOT / "runs/models"
 SAVE = pathlib.Path(os.environ.get("SAVE_DIR", OUT))
+SEED += int(os.environ.get("SEED_OFFSET", 0))        # seed check: new weights, batches and noise draws, same folds
 torch.set_num_threads(2)
 
 df = pd.read_csv(ROOT / "runs/05_main/index.csv", keep_default_na=False)

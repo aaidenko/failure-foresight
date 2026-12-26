@@ -461,6 +461,37 @@ method 2 trains only on the 21 steps where an alarm counts?
   diagnosis; nothing enters the final run without a separate decision.
 - **Prediction (Claude's):** window-only training will help, but will not close the gap to method 2.
 
+**Results (training out-of-fold;** `results/14c_window_only.json`**): helps the 2-future models by about
+8 points, does nothing consistent for 1 future, and leaves most of the gap to method 2.**
+
+| Slips caught at 5% false alarms, all steps -> window only | 250 ms | 500 ms | 1 s |
+|---|---|---|---|
+| 1 future | 62% -> 62% | 63% -> 58% | 58% -> 60% |
+| 2 futures | 57% -> **67%** | 63% -> 65% | 59% -> **70%** |
+| Control: 1 future, likelihood loss | 64% -> 64% | 65% -> 62% | 60% -> 65% |
+
+- **Seed check** (added after seeing the 70%: two more seeds, 2 futures only, same folds):
+
+  | 2 futures | All steps | Window only |
+  |---|---|---|
+  | 250 ms | 57 / 57 / 57% | 67 / 67 / 63%, mean **66%** |
+  | 1 s | 59 / 58 / 57% | 70 / 65 / 65%, mean **66%** |
+
+  Window-only wins in every seed, so the gain is real on this data. The 70% was a lucky draw.
+- First seed, paired (only window / only all steps): 16 / 2 at 250 ms (p = 0.0013) and 19 / 3 at 1 s
+  (p = 0.0009). Both survive a Holm correction over the 9 twin comparisons. No other twin does.
+- **In context:** ~66% is about 10 points above the checker (56%) but only ~3 above the old world
+  model's best (63%, one seed), and ~18 below method 2 (84%).
+- So the second future does matter once training focuses on the window. That revises the decision 14
+  conclusion that it adds nothing.
+- **Prediction:** right that it wouldn't close the gap. Half right that it would help (2 futures only).
+- **What's left to explain:** the inputs and the training steps now match method 2, and most of the gap
+  remains. The main remaining difference is the target: forecasting motion, not telling outcomes apart.
+- For decision 15: train the latent model on the decision window, and check seeds before trusting
+  differences of ~5 points.
+- The training script now keeps each epoch's weights instead of retraining; it reproduces the
+  earlier scores exactly.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

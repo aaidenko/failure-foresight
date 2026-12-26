@@ -23,7 +23,7 @@ simulator's exact state. The detectors see only noisy observations.
 | 8. Method 4, physics-informed: estimate effective mass (arm sag), grasp off-centring (finger asymmetry) and friction capacity from proprioception, alarm on a low friction safety factor; compare with method 2 on catches, data efficiency (learning curves), the ~5% failure test sets, and hidden-factor counterfactuals | ✅ on main test set; torque ablation, ~5% sets and counterfactuals later |
 | 9. Fresh held-out test set for everything built after the first test run: 1,000 attempts, one shared set, sealed until decisions 13–15 are frozen | ✅ generated and sealed (decision 12); opened once at the final run |
 | 10. Generative world model (small DreamZero-style): sample many futures of cube position, finger gap and arm sag given the plan; alarm on the fraction that drop | planned (decision 13) |
-| 11. Richer forecasts for the current world model: also forecast arm sag and finger gap; two-outcome (holds / falls) mixture instead of one bell curve | planned (decision 14) |
+| 11. Richer forecasts for the current world model: also forecast arm sag and finger gap; two-outcome (holds / falls) mixture instead of one bell curve | ✅ on training data (decision 14): 63% of slips, no better than the old world model's best; fresh test set still sealed |
 | 12. Latent world model (small RoboJEPA-style): predict the future embedding of the last 500 ms instead of positions; label-free alarm score | planned (decision 15) |
 | 13. World model for "what if I act differently?": choose the recovery (lift slower, set down, re-grasp) by imagining each option; joins milestones 6 and 7 | planned (decision 16) |
 
@@ -98,6 +98,8 @@ python experiments/08b_compare_train.py
 python experiments/09_physics_checker.py      # method 4 + learning curves
 python experiments/10_final_test.py freeze && python experiments/10_final_test.py run
 python experiments/12_fresh_test.py   # ~11 min; sealed fresh test set -> runs/12_fresh_test/ (don't open it)
+for v in one two onenll; do for h in 5 10 20; do python experiments/14_rich_world_model.py $v $h; done; done   # ~25 min
+python experiments/14b_compare_rich.py
 python -m pytest -q                   # information rules, labels, evaluation
 ```
 

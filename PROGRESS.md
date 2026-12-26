@@ -410,6 +410,43 @@ early enough to recover.
 - **Prediction (Claude's):** the extra channels will lift the world model above the checker but not
   up to method 2, and the second future will add little on top.
 
+**Results (training out-of-fold;** `experiments/14b_compare_rich.py`, `results/14_rich_world_model.json`,
+`figures/14_train_catch_vs_time.png`**): no improvement over the best old world model.**
+
+| Slips caught at 5% false alarms (144 slips) | 250 ms | 500 ms | 1 s |
+|---|---|---|---|
+| Old world model (cube only) | **63%** | 56% | 59% |
+| 1 future, + sag + gap | 62% | **63%** (picked) | 58% |
+| 2 futures, + sag + gap | 57% | **63%** (picked) | 59% |
+| Control: 1 future, likelihood loss | 64% | 65% | 60% |
+
+For reference: checker 56%, method 2 84%.
+- **Best against best it's a tie:** 91 of 144 slips for the old model at 250 ms and for both picks.
+  Paired (only new / only old): 1 future 6 / 6, 2 futures 9 / 9.
+  At 500 ms the new channels do beat the old model (12 / 1), but that was the old model's weakest
+  horizon, and there is no gain at 250 ms (5 / 6) or 1 s (6 / 7).
+- Both picks lead the checker (14 / 3, p = 0.013; 16 / 5, p = 0.027) and trail method 2 badly
+  (2 / 32; 1 / 31). The p-values are uncorrected, and the horizon was picked on this same data, so
+  the lead over the checker is probably flattered. The old model led it here too and then tied on test.
+- **The second future works as designed but doesn't help.** With no labels, the two futures split
+  into "holds" (~0 cm) and "falls" (~7 cm within 500 ms). But 150 ms into the lift the median
+  weight on "falls" is only 0.17 for slips against 0.07 for successes. The model knows what falling
+  looks like; it can't tell early enough which grasps will fall. So the "average looks safe"
+  diagnosis was not the main problem.
+- Misses: 90% (1 future) and 97% (2 futures); checker and method 2 catch 100%.
+- **Sensitivity, also alarming on predicted sag and gap:** 1 future 69 / 60 / 57%, 2 futures
+  66 / 62 / 60% (250 ms / 500 ms / 1 s). Best is 69%, level with method 4. Not adopted, as agreed.
+- **Prediction:** right that it stays above the checker and below method 2, and that the second
+  future adds little. Wrong on the reason: the extra channels didn't lift it above the old model.
+- **Untested explanation for the gap to method 2.** Both see the same inputs, so the information is
+  there. Method 2 trains only on the decision window (21 steps) and only on telling outcomes
+  apart. The world model trains on 76 steps per attempt, most of them after the deadline, and most
+  of its error comes from how far a falling cube travels.
+- Caveat: several runs were still improving slightly at the 40-epoch cap (kept to match the old
+  model's recipe), so slightly longer training might help a little.
+- Bug caught: the sensitivity check first summed over all timesteps (a mask missing one axis) and
+  gave an impossible scale. Fixed, with a shape check. The main table never used that code.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

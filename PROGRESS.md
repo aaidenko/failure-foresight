@@ -447,6 +447,20 @@ For reference: checker 56%, method 2 84%.
 - Bug caught: the sensitivity check first summed over all timesteps (a mask missing one axis) and
   gave an impossible scale. Fixed, with a shape check. The main table never used that code.
 
+## 2026-12-26 (later): Follow-up to decision 14: train on the decision window only
+
+**Question.** Method 2 sees the same sensor inputs but catches 84% of slips against the world model's 63%.
+Is that because the world model trains on 76 steps per attempt, mostly after the deadline, while
+method 2 trains only on the 21 steps where an alarm counts?
+
+**Fixed before running** (`WINDOW_ONLY=1 experiments/14_rich_world_model.py`, `experiments/14c_window_only.py`)
+- Only the training steps change: forecasts start from close start to the deadline (21 steps). They
+  still look the full horizon ahead. Same variants, horizons, folds, noise draws and score.
+- The epoch cap goes from 40 to 145, so the number of weight updates allowed stays the same.
+- Each configuration is compared with its all-steps twin at the same horizon. This is a training-data
+  diagnosis; nothing enters the final run without a separate decision.
+- **Prediction (Claude's):** window-only training will help, but will not close the gap to method 2.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

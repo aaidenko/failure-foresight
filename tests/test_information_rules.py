@@ -153,3 +153,29 @@ def test_physics_checker_batch_path_matches_streaming(attempt):
     rng = np.random.default_rng(3)
     det = PhysicsChecker(lag_coef=rng.normal(0, 1e-3, (235 - LIFT_START, 3)), scales=(0.002, 0.01, 0.001))
     np.testing.assert_allclose(det.score_all(obs), run_detector(det, obs), rtol=1e-9, atol=1e-12)
+
+
+@pytest.mark.parametrize("H", [5, 20])
+@pytest.mark.parametrize("M", [1, 2])
+def test_rich_world_model_batch_path_matches_streaming(attempt, H, M):
+    from graspwarn.methods.rich_world_model import RichWorldModel
+    _, obs = attempt
+    det = RichWorldModel(H, M)
+    np.testing.assert_allclose(det.score_all(obs), run_detector(det, obs), rtol=1e-4, atol=1e-6)
+
+
+def test_mixture_score_and_likelihood_by_hand():
+    """Two futures, weights 1/4 and 3/4: one holds, one drops 2 cm. Expected score 1.5 cm."""
+    import torch
+    from graspwarn.methods.rich_world_model import expected_drop, mixture_nll
+    mu = np.zeros((1, 2, 3, 5), np.float32)
+    mu[0, 1, :, 2] = [0.0, -0.01, -0.02]
+    np.testing.assert_allclose(expected_drop(np.array([[0.25, 0.75]]), mu), [0.015], atol=1e-7)
+    # against torch's own mixture distribution
+    torch.manual_seed(0)
+    logit, m, lv, y = torch.randn(4, 2), torch.randn(4, 2, 3, 5), torch.randn(2, 3, 5), torch.randn(4, 3, 5)
+    D = torch.distributions
+    comp = D.Independent(D.Normal(m, (0.5 * lv).exp().expand_as(m)), 2)
+    ref = -D.MixtureSameFamily(D.Categorical(logits=logit), comp).log_prob(y).mean() / 15
+    got = mixture_nll((logit, m, lv), y)
+    np.testing.assert_allclose(got.item() + 0.5 * np.log(2 * np.pi), ref.item(), rtol=1e-5)

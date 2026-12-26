@@ -62,3 +62,15 @@ def plan_ahead(view_or_obs: dict, H: int) -> np.ndarray:
 def cube_rel(view_or_obs: dict) -> np.ndarray:
     """(T, 3) tracked cube position relative to the gripper: what the world model forecasts."""
     return (view_or_obs["tracked_cube"] - view_or_obs["tcp"]).astype(np.float32)
+
+
+RICH_CHANNELS = ("cube_rel_x", "cube_rel_y", "cube_rel_z", "sag", "finger_gap")
+
+
+def rich_state(view_or_obs: dict) -> np.ndarray:
+    """(T, 5) what the richer world model forecasts (decision 14a), metres: tracked cube relative to the
+    gripper, arm sag (planned minus measured gripper height), and finger gap. All sensed or planned."""
+    tcp_z = view_or_obs["tcp"][:, 2]
+    z_plan, _ = planned_target(view_or_obs["plan"], np.arange(len(tcp_z)))
+    return np.column_stack([cube_rel(view_or_obs), z_plan - tcp_z,
+                            view_or_obs["fingers"].sum(1)]).astype(np.float32)

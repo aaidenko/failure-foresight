@@ -383,6 +383,33 @@ early enough to recover.
   at 0. That seed doesn't set the cube pose or any hidden factor (those come from each set's own
   random generator), so their attempts still differ.
 
+## 2026-12-26: Decision 14: richer forecasts for the world model
+
+**Decision 14** (my choices, from Claude's options):
+- **14a, channels:** forecast cube position (as before) + **arm sag** (planned minus measured
+  gripper height) + **finger gap**. Rejected: sag only; all 16 per-step readings (mostly the known
+  plan or tracker noise).
+- **14b, futures:** train **1 future and 2 futures** (a "holds / falls" mixture) and compare.
+  Rejected: 3-5 futures (only ~150 training slips to learn them from).
+- **14c, score:** still the **largest predicted cube drop**. With 2 futures it is the weighted
+  average of each future's largest drop. Alarming directly on predicted sag and gap as well is a
+  training-only sensitivity check, not a candidate for the final run.
+- **14d, horizon:** train 250 ms, 500 ms and 1 s, then carry **one per number of futures** forward,
+  picked by training cross-validation alone.
+
+**Fixed before running**
+- Horizon rule: most slips caught out-of-fold at 5% false alarms; ties go to the earlier median
+  alarm, then to more slips at 1%.
+- Same inputs, network size, folds, noise draws and training recipe as the old world model, so
+  "1 future" against the old model at the same horizon shows what the extra channels do.
+- 1 future is trained on squared error, as before. 2 futures needs a likelihood loss with a learned
+  spread (one per future, step and channel; it does not depend on the input). That changes the loss
+  as well as the branching, so there is a **control: 1 future with the same likelihood loss**. It's
+  there to explain the result and is not a candidate.
+- The mixture is over whole trajectories: one weight per future, not one per step.
+- **Prediction (Claude's):** the extra channels will lift the world model above the checker but not
+  up to method 2, and the second future will add little on top.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

@@ -615,6 +615,13 @@ For reference: checker 56%, original world model's best 63% (1 seed), 2 futures 
 - Caveat: the best epoch is close to the 145-epoch cap in most runs, though the loss had nearly
   flattened, so longer training might help slightly. The network and training were not tuned.
 
+**Decision 13, final-run pick** (2026-12-27, my choice): the generative world model at **500 ms**, average
+drop over 64 futures, original seed (`method6_h10`). Expect ~62% (the 3-seed mean). It is included for
+the DreamZero-style comparison, not because it led on training data. That completes the lineup: the 7
+methods frozen in decision 11 plus 1 future (500 ms), 2 futures (window-only, 1 s), latent (250 ms)
+and generative (500 ms), 11 in all. Still to do before opening the sealed set: name the main
+comparison, set and commit thresholds, log a prediction.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

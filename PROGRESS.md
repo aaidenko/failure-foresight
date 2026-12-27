@@ -647,6 +647,44 @@ unfair, since it may beat both.
 - Worth stating next to the second comparison: method 2 learns from labelled failures, while the latent model
   uses only examples of success.
 
+**Results: the final run** (opened once, 2026-12-28; `results/17_final_results.json`, `figures/17_final_results.png`).
+1,000 fresh attempts: 614 successes, 133 misses, 211 slips, 42 unstable (excluded).
+
+| Method | False alarms | Misses | Slips [95%] at the 5% setting | Slips at 1% |
+|---|---|---|---|---|
+| Method 2, window MLP | 6.5% | 100% | **79%** [73-84] | 59% |
+| **Latent world model, 250 ms** | 4.9% | 100% | **73%** [67-79] | 62% |
+| Method 2, GRU | 4.6% | 100% | 72% [66-78] | 51% |
+| 2 futures, window-only, 1 s | 4.1% | 96% | 64% [57-70] | 55% |
+| Method 4, physics | 4.9% | 100% | 63% [56-69] | 53% |
+| Generative, 500 ms | 5.2% | 89% | 61% [54-67] | 47% |
+| 1 future, 500 ms | 5.7% | 87% | 60% [53-67] | 47% |
+| Original world model, 250 ms / 500 ms / 1 s | 3.7 / 6.0 / 4.9% | 90 / 92 / 95% | 60 / 57 / 58% | 49 / 45 / 41% |
+| Checker | 4.2% | 100% | 55% [48-61] | 50% |
+
+- **Main 1, latent vs checker: the latent model wins.** 45 slips only it caught vs 6 (Holm p = 4e-8), with no
+  significant rise in false alarms (26 vs 22).
+- **Main 2, latent vs method 2: method 2 wins, narrowly.** 9 vs 21 (Holm p = 0.043); false alarms 14 vs 24
+  (p = 0.14). Part of its lead comes from alarming more: with both set to exactly 5% on these attempts it
+  is 73% vs 77% (12 vs 19, p = 0.28). At the 1% setting there is no clear difference (62% vs 59%, 13 vs 8, p = 0.38).
+  Those two checks are descriptive. They don't replace the planned result, but they say it's fragile.
+- **Secondary, vs the checker (Holm over nine):** method 2 MLP and GRU, method 4, and 2 futures (29 vs 9,
+  p = 0.01) win. The original world models, 1 future and the generative model don't show a clear difference.
+- **Looking ahead helps:** latent vs the same model with no look-ahead, 73% vs 64% (19 vs 1, p = 4e-5). At exactly
+  5% false alarms the gap shrinks to 73% vs 69% (15 vs 6, p = 0.08); at 1% it is large (62% vs 42%).
+- **First-test results:** the ranking of the 7 old methods replicates, but every one scores lower (method 2 84% -> 79%,
+  method 4 74% -> 63%, checker 61% -> 55%). The first test had only 70 slips.
+- **Prediction:** right that the latent model beats the checker, loses to method 2, and that method 2 is best.
+  "Loses clearly" was too strong.
+- Latent and method 2 miss different slips: together they catch 175 of 211 (83%), though using both would
+  also raise false alarms.
+- **This test set is now used up.** Anything built from here needs a new one.
+
+**Answer to the research question:** yes, for one design. A small world model can warn of slips better than a
+simple checker at the same false-alarm rate, if it forecasts a learned summary and alarms on distance from
+healthy grasps. Forecasting positions mostly doesn't. A direct failure predictor is still slightly ahead, but it needs
+labelled failures and the latent model doesn't.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

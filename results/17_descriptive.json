@@ -1,0 +1,66 @@
+{
+ "exactly 5% on fresh successes: latent vs method 2 (window MLP)": [
+  155,
+  162,
+  12,
+  19,
+  0.28104151505976915
+ ],
+ "exactly 5% on fresh successes: latent vs checker": [
+  155,
+  117,
+  45,
+  7,
+  6.973810151578164e-08
+ ],
+ "exactly 5% on fresh successes: latent vs diagnostic: latent, no look-ahead": [
+  155,
+  146,
+  15,
+  6,
+  0.0783538818359375
+ ],
+ "1% setting, frozen thresholds: latent vs method 2 (window MLP)": [
+  130,
+  125,
+  13,
+  8,
+  0.38331031799316406
+ ],
+ "1% setting, frozen thresholds: latent vs checker": [
+  130,
+  105,
+  30,
+  5,
+  2.2361520677804947e-05
+ ],
+ "1% setting, frozen thresholds: latent vs diagnostic: latent, no look-ahead": [
+  130,
+  89,
+  43,
+  2,
+  5.88897819397971e-11
+ ],
+ "exactly 1% on fresh successes: latent vs method 2 (window MLP)": [
+  127,
+  131,
+  10,
+  14,
+  0.5412561893463135
+ ],
+ "exactly 1% on fresh successes: latent vs checker": [
+  127,
+  104,
+  28,
+  5,
+  6.618769839406013e-05
+ ],
+ "exactly 1% on fresh successes: latent vs diagnostic: latent, no look-ahead": [
+  127,
+  99,
+  30,
+  2,
+  2.4633482098579407e-07
+ ],
+ "slips caught by latent or method 2": 175
+}

@@ -15,7 +15,7 @@ from graspwarn import store  # noqa: E402
 SEALED = "12_fresh_test"
 # Files allowed to name the sealed set. The final-run script gets added here only when it's written,
 # after every compared method is frozen and committed.
-ALLOWED = {"experiments/12_fresh_test.py", "experiments/17_final_run.py", "graspwarn/store.py", "tests/test_sealed_test_set.py"}
+ALLOWED = {"experiments/12_fresh_test.py", "experiments/17_final_run.py", "experiments/17b_report.py", "graspwarn/store.py", "tests/test_sealed_test_set.py"}
 
 
 def test_loader_refuses_sealed_set(monkeypatch):

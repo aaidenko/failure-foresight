@@ -21,13 +21,32 @@ simulator's exact state. The detectors see only noisy observations.
 | 6. Vary the lift command; test whether the world model uses the action | — |
 | 7. Closed loop: act on the alarm (stop, set down, re-grasp) and count failures turned into successes vs. time lost to false alarms; tests whether the 300 ms deadline leaves enough time | planned |
 | 8. Method 4, physics-informed: estimate effective mass (arm sag), grasp off-centring (finger asymmetry) and friction capacity from proprioception, alarm on a low friction safety factor; compare with method 2 on catches, data efficiency (learning curves), the ~5% failure test sets, and hidden-factor counterfactuals | ✅ on main test set; torque ablation, ~5% sets and counterfactuals later |
-| 9. Fresh held-out test set for everything built after the first test run: 1,000 attempts, one shared set, sealed until decisions 13–15 are frozen | ✅ generated and sealed (decision 12); opened once at the final run |
-| 10. Generative world model (small DreamZero-style): sample many futures of cube position, finger gap and arm sag given the plan; alarm on the average drop | ✅ on training data (decision 13): 62% of slips at 500 ms (3 seeds), below the 2-future and latent models. Final-run pick: 500 ms; fresh test set still sealed |
-| 11. Richer forecasts for the current world model: also forecast arm sag and finger gap; two-outcome (holds / falls) mixture instead of one bell curve | ✅ on training data (decision 14): 63% of slips, no better than the old world model's best; training only on the decision window lifts 2 futures to ~66% over 3 seeds. Final-run picks: 2 futures (window-only, 1 s) and 1 future (all steps, 500 ms); fresh test set still sealed |
-| 12. Latent world model (small RoboJEPA-style): predict the future embedding of the last 500 ms instead of positions; alarm on distance from successful grasps, no failure examples | ✅ on training data (decision 15): 70% of slips at 250 ms (3 seeds), level with method 4, below method 2. Final-run pick: 250 ms; fresh test set still sealed |
+| 9. Fresh held-out test set for everything built after the first test run: 1,000 attempts, one shared set, sealed until decisions 13–15 are frozen | ✅ generated and sealed (decision 12); opened once for the final run (decision 17), now used up |
+| 10. Generative world model (small DreamZero-style): sample many futures of cube position, finger gap and arm sag given the plan; alarm on the average drop | ✅ on training data (decision 13): 62% of slips at 500 ms (3 seeds), below the 2-future and latent models. Final-run pick: 500 ms |
+| 11. Richer forecasts for the current world model: also forecast arm sag and finger gap; two-outcome (holds / falls) mixture instead of one bell curve | ✅ on training data (decision 14): 63% of slips, no better than the old world model's best; training only on the decision window lifts 2 futures to ~66% over 3 seeds. Final-run picks: 2 futures (window-only, 1 s) and 1 future (all steps, 500 ms) |
+| 12. Latent world model (small RoboJEPA-style): predict the future embedding of the last 500 ms instead of positions; alarm on distance from successful grasps, no failure examples | ✅ on training data (decision 15): 70% of slips at 250 ms (3 seeds), level with method 4, below method 2. Final-run pick: 250 ms |
 | 13. World model for "what if I act differently?": choose the recovery (lift slower, set down, re-grasp) by imagining each option; joins milestones 6 and 7 | planned (decision 16) |
 
-## Main result (test set, run once with everything frozen)
+## Main result (final run on 1,000 fresh attempts)
+
+![final results](figures/17_final_results.png)
+
+The set was simulated and sealed before the newer models were built, and opened once, after every method, threshold
+and comparison was committed (`results/17_final_frozen.json`). 614 successes, 133 misses, 211 slips.
+
+**Answer to the research question: yes, for one design.** A small latent world model, which forecasts a learned summary
+of the sensors and alarms when it strays from healthy grasps, catches **73%** of slips against the checker's **55%**, at
+similar false-alarm rates (45 vs 6 slips only one of them caught, p = 4e-8). World models that forecast positions do
+little or no better than the checker, except one with two possible futures (64%).
+
+**A direct failure predictor is still slightly ahead: 79%** (21 vs 9, p = 0.043). That gap is fragile. It also raised more false
+alarms (6.5% vs 4.9%), and with both at exactly 5% it is 77% vs 73%, no longer significant. The predictor learns from
+labelled failures; the latent model uses only examples of success.
+
+Caveats: one simulated arm and cube; about a third of attempts fail, far more than in real use; almost no variation in the
+arm's plan; the tracked cube is the true position plus 4 mm noise, not a real camera tracker.
+
+## First test (300 attempts, before the newer world models)
 
 ![test catch vs time](figures/10_test_catch_vs_time.png)
 
@@ -44,7 +63,7 @@ interrupt 5% of successes, and committed before the test run (`results/final_fro
 | 3. World model, 1 s forecast | 5.1% | 95% | 61% [50–72%] | +150 ms |
 | 4. Physics-informed checker (gap + micro-slip + arm-sag mass) | 5.7% | 98% | 74% [63–83%] | +200 ms |
 
-**Answer to the research question: no, not on this data.** The small action-conditioned world model
+**Answer at the time: no, not on this data.** The small action-conditioned world model
 catches no more slips than the simple checker at the same false-alarm rate (paired: 7 vs 6 slips only one
 of them caught, p = 1). Its alarms are about 100 ms earlier among the slips it does catch. A direct failure
 predictor of the same size and inputs does much better (17 vs 1, p = 0.0001), and so does a physics-informed
@@ -108,6 +127,9 @@ for h in 5 10 20; do for s in 0 7 11; do python experiments/15_latent_world_mode
 python experiments/15b_compare_latent.py
 for h in 5 10 20; do for s in 0 7 11; do python experiments/13_generative_world_model.py $h $s; done; done   # ~30 min
 python experiments/13b_compare_generative.py
+python experiments/17_final_run.py rehearse   # checks the pipeline on used data
+GRASPWARN_UNSEAL=12_fresh_test python experiments/17_final_run.py run   # refuses if results already exist
+GRASPWARN_UNSEAL=12_fresh_test python experiments/17b_report.py
 python -m pytest -q                   # information rules, labels, evaluation
 ```
 

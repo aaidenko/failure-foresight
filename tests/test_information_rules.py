@@ -218,3 +218,35 @@ def test_healthy_distance_flags_only_departures_beyond_speed():
     typical = h.distance(np.tile(500 * 0.011, (21, 3)), s, 0.011)
     odd = h.distance(np.tile(500 * 0.011 + 5, (21, 3)), s, 0.011)
     assert typical.max() < 0.3 and odd.min() > 4
+
+
+@pytest.mark.parametrize("H", [5, 20])
+@pytest.mark.parametrize("mode", ["drop", "share"])
+def test_generative_world_model_batch_path_matches_streaming(attempt, H, mode):
+    from graspwarn.methods.generative_world_model import GenerativeWorldModel
+    _, obs = attempt
+    det = GenerativeWorldModel(H, mode=mode, drop_cm=0.5)      # low cutoff: the untrained net's futures are small
+    det.tstd = det.tstd * 0.01
+    batch = det.score_all(obs)
+    assert np.ptp(batch) > 0
+    np.testing.assert_allclose(batch, run_detector(det, obs), rtol=1e-3, atol=1e-5)
+    np.testing.assert_array_equal(batch, det.score_all(obs))    # fixed noise: repeatable
+
+
+def test_flow_matching_learns_a_branching_future():
+    """Toy check of the loss and sampler: from identical inputs, 30% of futures end at -4, the rest at 0."""
+    import torch
+    from graspwarn.methods.generative_world_model import FlowNet, flow_loss, generate
+    torch.manual_seed(0)
+    net = FlowNet(1)
+    x = torch.zeros(4096, net.n_in)
+    y = 0.1 * torch.randn(4096, 2, 5)
+    y[torch.rand(4096) < 0.3, 1, 2] -= 4
+    opt = torch.optim.Adam(net.parameters(), lr=2e-3)
+    for _ in range(1200):
+        b = torch.randint(4096, (512,))
+        opt.zero_grad(); flow_loss(net, x[b], y[b]).backward(); opt.step()
+    out = generate(net, x[:1], torch.randn(1000, 2, 5))[0]
+    end = out[:, 1, 2].numpy()
+    assert 0.2 < (end < -2).mean() < 0.4
+    assert ((end < -1) & (end > -3)).mean() < 0.1               # few futures stuck in between

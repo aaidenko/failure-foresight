@@ -565,6 +565,29 @@ the forecast from healthy, original seed (`method5_h5`). Expect ~70% (the 3-seed
 72%. Chosen on training data only; its threshold and a prediction get committed before the sealed test
 set is opened.
 
+## 2026-12-27 (later): Decision 13: generative world model (small DreamZero-style)
+
+**Decision 13** (my choices, from Claude's options; Claude suggested skipping it, I chose to build it):
+- **13a, model:** flow matching (A): a network learns to move random noise step by step into a
+  plausible future. Rejected: classic diffusion (more steps and settings, no clear benefit at this
+  size); 5-10 mixture futures (decision 14 again).
+- **13b, what it generates:** the same five signals as decision 14 (A). Rejected: cube height, sag and
+  gap only; generating the actions too (the arm follows a fixed script, so nothing to learn yet).
+- **13c, alarm:** average over 64 generated futures of each one's largest cube drop (A), the 2-future
+  model's rule. Training-only check, not a candidate: the share of futures that drop more than 3 cm.
+- **13d:** 250 ms, 500 ms and 1 s, decision window only, 3 seeds each, one horizon picked by its average.
+
+**Fixed before running** (`graspwarn/methods/generative_world_model.py`, `experiments/13_generative_world_model.py`)
+- Same inputs, folds and noise draws as decision 14's window-only runs, and the same cap on weight
+  updates. Epochs are picked by held-out loss, using the same held-out noise every epoch.
+- The generating network is 128 wide (the other models use 64), because it has to turn noise into whole
+  trajectories. 20 generation steps. The 64 starting noises are fixed, so scores are repeatable.
+  Targets are scaled per step as well as per signal, so late, large drops don't swamp the rest. No tuning.
+- Horizon rule: as in decision 15.
+- Realism check: does the share of generated futures that fall match how often cubes really fall?
+- **Prediction (Claude's):** the generated futures will look realistic, but it will land near the 2-future
+  model (~66%), well below method 2, because telling early which grasps will fall is the hard part.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

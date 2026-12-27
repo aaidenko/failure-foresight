@@ -94,11 +94,13 @@ REGISTRY: dict[str, Detector] = {
 def _register_learned():
     from .methods.predictor import FailurePredictor   # untrained stand-ins: the tests check wiring + causality
     from .methods.physics import PhysicsChecker
+    from .methods.latent_world_model import LatentWorldModel
     from .methods.rich_world_model import RichWorldModel
     from .methods.world_model import ProbWorldModel, WorldModel
     for d in ([FailurePredictor(a) for a in ("mlp", "gru")] + [WorldModel(H) for H in (5, 10, 20)]
               + [ProbWorldModel(H) for H in (5, 10, 20)] + [PhysicsChecker()]
-              + [RichWorldModel(H, M) for M in (1, 2) for H in (5, 10, 20)]):
+              + [RichWorldModel(H, M) for M in (1, 2) for H in (5, 10, 20)]
+              + [LatentWorldModel(H) for H in (5, 10, 20)]):
         REGISTRY[d.name] = d
 
 

@@ -179,3 +179,42 @@ def test_mixture_score_and_likelihood_by_hand():
     ref = -D.MixtureSameFamily(D.Categorical(logits=logit), comp).log_prob(y).mean() / 15
     got = mixture_nll((logit, m, lv), y)
     np.testing.assert_allclose(got.item() + 0.5 * np.log(2 * np.pi), ref.item(), rtol=1e-5)
+
+
+@pytest.mark.parametrize("H", [5, 20])
+@pytest.mark.parametrize("mode", ["forecast", "now", "drop"])
+def test_latent_world_model_batch_path_matches_streaming(attempt, H, mode):
+    from graspwarn.methods.latent_world_model import LatentWorldModel
+    _, obs = attempt
+    det = LatentWorldModel(H, mode=mode)
+    batch = det.score_all(obs)
+    assert np.ptp(batch) > 0
+    np.testing.assert_allclose(batch, run_detector(det, obs), rtol=1e-3, atol=1e-5)
+
+
+def test_latent_penalty_ignores_a_clock_and_punishes_collapse():
+    """A summary that only encodes the step and lift speed must score as badly as a constant one."""
+    import torch
+    from graspwarn.methods.latent_world_model import residual, variation_penalty
+    torch.manual_seed(0)
+    v = torch.rand(4, 256) * 0.01 + 0.003
+    clock = torch.stack([torch.arange(4.)[:, None] + 300 * v, 1e4 * v ** 2], -1)
+    var_clock, _ = variation_penalty(residual(clock, v))
+    var_const, _ = variation_penalty(residual(torch.ones(4, 256, 2), v))
+    var_good, cov_good = variation_penalty(residual(1.2 * torch.randn(4, 256, 2), v))
+    x = 1.2 * torch.randn(4, 256, 1)
+    _, cov_dup = variation_penalty(residual(torch.cat([x, x], -1), v))
+    assert var_clock > 0.9 and var_const > 0.9 and var_good < 0.05
+    assert cov_dup > 20 * cov_good
+
+
+def test_healthy_distance_flags_only_departures_beyond_speed():
+    from graspwarn.methods.latent_world_model import Healthy
+    rng = np.random.default_rng(0)
+    v = rng.uniform(0.003, 0.012, 2000)
+    Z = rng.normal(0, 1, (2000, 21, 3)) + 500 * v[:, None, None]
+    h = Healthy.fit(Z, v)
+    s = np.arange(21)
+    typical = h.distance(np.tile(500 * 0.011, (21, 3)), s, 0.011)
+    odd = h.distance(np.tile(500 * 0.011 + 5, (21, 3)), s, 0.011)
+    assert typical.max() < 0.3 and odd.min() > 4

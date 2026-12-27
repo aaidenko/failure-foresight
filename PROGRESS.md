@@ -500,6 +500,37 @@ method 2 trains only on the 21 steps where an alarm counts?
 - This choice was made on training data only. Both get frozen with thresholds, and a prediction, before
   the sealed test set is opened.
 
+## 2026-12-27: Decision 15: latent world model (small RoboJEPA-style)
+
+**Decision 15** (my choices, from Claude's options):
+- **15a, summary:** the encoder is trained from scratch together with the predictor (A). Rejected: method
+  2's network, frozen (it was trained on labels); compress-and-rebuild pretraining (has to store the
+  tracker noise).
+- **15b, collapse:** both safeguards (C): predict the output of a slowly updated copy of the encoder,
+  and penalize summaries that don't vary or whose numbers duplicate each other.
+- **15c, alarm:** distance of the predicted summary from where successful grasps are at that step and
+  lift speed (A). Training-only check, not a candidate: decode the summaries to cube height and
+  alarm on the predicted drop.
+- **15d:** horizons 250 ms, 500 ms and 1 s, trained on the decision window only, 3 seeds each. One
+  horizon gets picked by its average over the seeds.
+
+**Fixed before running** (`graspwarn/methods/latent_world_model.py`, `experiments/15_latent_world_model.py`)
+- The encoder sees only sensed channels and commands from the last 500 ms. Time and plan go to the
+  predictor instead, so the summary can't score well by being a clock.
+- For the same reason, the variation penalty applies to what is left of the summary after removing
+  what the step and lift speed explain (per-step quadratic in speed). Alarm distances use the same
+  correction, with a per-step covariance (Mahalanobis distance).
+- "Healthy" = the model's own predictions for training successes. No failure example is used anywhere.
+- 16 numbers per summary, hidden size 64, copy decay 0.99, penalty weights 25 / 25 / 1 (match, vary,
+  don't duplicate: the usual VICReg values), 100 epochs. The epoch count is fixed in advance, because
+  the held-out loss has a moving target and can't be compared between epochs. No tuning.
+- **Diagnostic (not a candidate):** the same distance on the *current* summary, with no forecast. It shows
+  whether looking ahead adds anything.
+- Horizon rule: most slips caught at 5% false alarms, averaged over seeds; ties go to the earlier
+  alarm, then to more slips at 1%.
+- **Prediction (Claude's):** distance from healthy will beat the checker but not method 2, and land
+  near method 4, because a heavy cube that holds also looks unusual.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

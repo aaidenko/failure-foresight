@@ -555,7 +555,7 @@ For reference: checker 56%, 2 futures ~66% over seeds, method 4 69%, method 2 84
   hurts at 1 s. With 3 seeds, +5 is suggestive, not settled.
 - **Prediction:** right on the ranking (above the checker, below method 2, level with method 4), wrong
   on the reason. False alarms are not heavy cubes (median 0.14 kg vs 0.13 for all successes). They
-  are **off-centre grasps that hold**: about twice the usual aiming error, and over half of them
+  are **off-centre grasps that hold**: 1.6-1.8 times the usual aiming error, and over half of them
   alarm before the lift starts. They look odd and are fine. (True mass and aiming error were used for
   this analysis only.)
 - The false alarms are also unstable: 43 different successes across the 3 seeds, only 7 in all three.

@@ -622,6 +622,31 @@ methods frozen in decision 11 plus 1 future (500 ms), 2 futures (window-only, 1 
 and generative (500 ms), 11 in all. Still to do before opening the sealed set: name the main
 comparison, set and commit thresholds, log a prediction.
 
+## 2026-12-28: Decision 17: the final run, frozen
+
+**Decision 17** (my choice): **two main comparisons**, latent model vs checker and latent model vs method 2.
+Claude first proposed only the checker. I pointed out that leaving method 2 out of the headline would be
+unfair, since it may beat both.
+
+**Fixed before opening the sealed set** (`experiments/17_final_run.py`, `results/17_final_frozen.json`)
+- **11 methods.** The 7 from decision 11 keep their weights, rule parameters and thresholds unchanged. The 4 new
+  world models get thresholds from out-of-fold training scores. Every weight file is fingerprinted.
+- **Measure:** slips caught by the deadline at the 5% setting; exact McNemar test on the same attempts,
+  Holm-corrected over the two main comparisons.
+- **A win needs both** significantly more slips caught and no significant rise in false alarms.
+- **Secondary:** the other nine methods vs the checker, Holm-corrected over the nine. Diagnostic: the latent
+  model with no look-ahead.
+- **Descriptive only:** every method re-thresholded to exactly 5% on the fresh successes, to see whether a gap
+  comes from drifting false-alarm rates.
+- The run refuses to start if anything is uncommitted, a weight file or the sealed data has changed, the set
+  isn't explicitly unsealed, or results already exist.
+- **Rehearsed on data already used:** the pipeline reproduces all 7 published first-test results exactly,
+  and all 11 methods run end to end on training attempts.
+- **Prediction (Claude's):** the latent model beats the checker and loses clearly to method 2; the first test's
+  results replicate, with method 2 best overall.
+- Worth stating next to the second comparison: method 2 learns from labelled failures, while the latent model
+  uses only examples of success.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

@@ -15,7 +15,7 @@ from graspwarn import store  # noqa: E402
 SEALED = "12_fresh_test"
 # Files allowed to name the sealed set. The final-run script gets added here only when it's written,
 # after every compared method is frozen and committed.
-ALLOWED = {"experiments/12_fresh_test.py", "graspwarn/store.py", "tests/test_sealed_test_set.py"}
+ALLOWED = {"experiments/12_fresh_test.py", "experiments/17_final_run.py", "graspwarn/store.py", "tests/test_sealed_test_set.py"}
 
 
 def test_loader_refuses_sealed_set(monkeypatch):
@@ -59,3 +59,28 @@ def test_seal_matches_data_and_code():
     assert (fp, n) == (seal["fingerprint_sha256"], seal["n_files"]), "sealed data was modified"
     for f, h in seal["generation_code_sha256"].items():
         assert gen.sha256(ROOT / f) == h, f"{f} changed since the fresh set was generated"
+
+
+def test_final_run_refuses_without_unsealing(monkeypatch):
+    final = import_module("17_final_run")
+    monkeypatch.delenv(store.UNSEAL_ENV, raising=False)
+    monkeypatch.setattr(final, "RESULTS", ROOT / "results" / "does_not_exist.json")
+    with pytest.raises(store.SealedError):
+        final.run()
+
+
+def test_frozen_setup_matches_weights_and_first_freeze():
+    """Weights unchanged since the freeze, and the 7 earlier methods keep their decision-11 thresholds."""
+    final = import_module("17_final_run")
+    fz = json.loads(final.FROZEN.read_text())
+    old = json.loads((ROOT / "results/final_frozen.json").read_text())["thresholds"]
+    assert len(final.METHODS) == 11 and set(old) == set(final.OLD)
+    assert all(fz["thresholds"][n] == old[n] for n in old)
+    for f, h in fz["weights_sha256"].items():
+        if (final.M / f).exists():
+            assert final.sha(final.M / f) == h, f
+
+
+def test_holm_by_hand():
+    final = import_module("17_final_run")
+    assert final.holm([0.01, 0.04, 0.03]) == pytest.approx([0.03, 0.06, 0.06])

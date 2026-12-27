@@ -560,6 +560,11 @@ For reference: checker 56%, 2 futures ~66% over seeds, method 4 69%, method 2 84
   this analysis only.)
 - The false alarms are also unstable: 43 different successes across the 3 seeds, only 7 in all three.
 
+**Decision 15, final-run pick** (2026-12-27, my choice): the latent world model at **250 ms**, distance of
+the forecast from healthy, original seed (`method5_h5`). Expect ~70% (the 3-seed mean), not that seed's
+72%. Chosen on training data only; its threshold and a prediction get committed before the sealed test
+set is opened.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

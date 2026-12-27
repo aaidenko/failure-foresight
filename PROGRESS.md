@@ -588,6 +588,33 @@ set is opened.
 - **Prediction (Claude's):** the generated futures will look realistic, but it will land near the 2-future
   model (~66%), well below method 2, because telling early which grasps will fall is the hard part.
 
+**Results (training out-of-fold, 3 seeds;** `results/13_generative_world_model.json`,
+`figures/13_generative.png`**): 62% of slips at its best horizon, below the two simpler new models.**
+
+| Slips caught at 5% false alarms, mean of 3 seeds | 250 ms | 500 ms | 1 s |
+|---|---|---|---|
+| **Average drop over 64 futures (candidate)** | 59% (61 / 61 / 56) | **62%** (63 / 59 / 64), picked | 59% (62 / 57 / 58) |
+| Diagnostic: share of futures dropping > 3 cm | 55% | 64% | 60% |
+
+For reference: checker 56%, original world model's best 63% (1 seed), 2 futures ~66%, latent ~70%, method 2 84%.
+- **Little better than the checker:** only generative / only checker 18/7, 13/8, 15/3 (p = 0.04, 0.38, 0.008).
+  Behind the 2-future model (1/11, 1/17, 3/12), the latent model (5/18, 3/22, 4/16) and method 2
+  (2/32, 0/36, 2/31) in every seed. The 2-future and latent references are their original seeds, which
+  were luckier than their averages. p-values are uncorrected.
+- Misses 93%, and 41% of slips at 1% false alarms; both are worse than the checker.
+- **The futures are roughly realistic, but hedge on the unclear cases.** At 500 ms, 24% of futures drop
+  more than 3 cm and 26% of cubes really do. When it is confident it is right (says 1%, truth 2%; says
+  97%, truth 96%). In between it is too optimistic: says 13%, truth 22%; says 47%, truth 58%. At 1 s
+  it errs the other way.
+- **So realistic futures aren't enough.** 150 ms into the lift, the median slip gets a 23% chance of
+  falling within 500 ms. As with 2 futures, the weak point is telling early which grasps will fall.
+- The 3 cm share does about as well as the average (64% vs 62%). The tie problem I warned about
+  didn't materialise.
+- **Prediction:** right that the futures look realistic and that it sits well below method 2. It landed a
+  little under the ~66% I expected.
+- Caveat: the best epoch is close to the 145-epoch cap in most runs, though the loss had nearly
+  flattened, so longer training might help slightly. The network and training were not tuned.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

@@ -492,6 +492,14 @@ method 2 trains only on the 21 steps where an alarm counts?
 - The training script now keeps each epoch's weights instead of retraining; it reproduces the
   earlier scores exactly.
 
+**Decision 14, final-run picks** (2026-12-27, my choice):
+- **2 futures: window-only, 1 s** (`method3richwin_two_h20`, original seed). It replaces the all-steps
+  500 ms pick. 250 ms and 1 s tie across seeds (66% each); 1 s is what the horizon rule selects on
+  the original seed. Expect ~66%, not that seed's 70%.
+- **1 future: unchanged**, all steps, 500 ms (`method3rich_one_h10`).
+- This choice was made on training data only. Both get frozen with thresholds, and a prediction, before
+  the sealed test set is opened.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

@@ -24,7 +24,7 @@ simulator's exact state. The detectors see only noisy observations.
 | 9. Fresh held-out test set for everything built after the first test run: 1,000 attempts, one shared set, sealed until decisions 13–15 are frozen | ✅ generated and sealed (decision 12); opened once at the final run |
 | 10. Generative world model (small DreamZero-style): sample many futures of cube position, finger gap and arm sag given the plan; alarm on the fraction that drop | planned (decision 13) |
 | 11. Richer forecasts for the current world model: also forecast arm sag and finger gap; two-outcome (holds / falls) mixture instead of one bell curve | ✅ on training data (decision 14): 63% of slips, no better than the old world model's best; training only on the decision window lifts 2 futures to ~66% over 3 seeds. Final-run picks: 2 futures (window-only, 1 s) and 1 future (all steps, 500 ms); fresh test set still sealed |
-| 12. Latent world model (small RoboJEPA-style): predict the future embedding of the last 500 ms instead of positions; label-free alarm score | planned (decision 15) |
+| 12. Latent world model (small RoboJEPA-style): predict the future embedding of the last 500 ms instead of positions; alarm on distance from successful grasps, no failure examples | ✅ on training data (decision 15): 70% of slips at 250 ms (3 seeds), level with method 4, below method 2; fresh test set still sealed |
 | 13. World model for "what if I act differently?": choose the recovery (lift slower, set down, re-grasp) by imagining each option; joins milestones 6 and 7 | planned (decision 16) |
 
 ## Main result (test set, run once with everything frozen)
@@ -104,6 +104,8 @@ for v in one two onenll; do for h in 5 10 20; do WINDOW_ONLY=1 python experiment
 mkdir -p runs/models_seed7 runs/models_seed11   # seed check
 for s in 7 11; do for h in 5 20; do for w in 0 1; do WINDOW_ONLY=$w SEED_OFFSET=$s SAVE_DIR=runs/models_seed$s python experiments/14_rich_world_model.py two $h; done; done; done
 python experiments/14c_window_only.py
+for h in 5 10 20; do for s in 0 7 11; do python experiments/15_latent_world_model.py $h $s; done; done   # ~10 min
+python experiments/15b_compare_latent.py
 python -m pytest -q                   # information rules, labels, evaluation
 ```
 

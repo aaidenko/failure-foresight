@@ -531,6 +531,35 @@ method 2 trains only on the 21 steps where an alarm counts?
 - **Prediction (Claude's):** distance from healthy will beat the checker but not method 2, and land
   near method 4, because a heavy cube that holds also looks unusual.
 
+**Results (training out-of-fold, 3 seeds;** `results/15_latent_world_model.json`,
+`figures/15_train_catch_vs_time.png`**): 70% of slips at 250 ms, the best world model so far by a hair.**
+
+| Slips caught at 5% false alarms, mean of 3 seeds | 250 ms | 500 ms | 1 s |
+|---|---|---|---|
+| **Distance of the forecast from healthy (candidate)** | **70%** (72 / 67 / 72), picked | 60% | 51% |
+| Diagnostic: same distance, no look-ahead | 65% | 60% | 57% |
+| Diagnostic: decoded cube drop | 58% | 40% | 30% |
+
+For reference: checker 56%, 2 futures ~66% over seeds, method 4 69%, method 2 84%.
+- **Clearly beats the checker** (only latent / only checker: 26/2, 24/8, 26/2; p <= 0.007 each seed). It is
+  level with method 4 (17/13, 16/20, 15/11) and with the 2-future model (14/11, 9/14, 11/8), and
+  behind method 2 (8/25, 5/30, 6/23). p-values are uncorrected and the horizon was picked on this data.
+- Catches 100% of misses in every seed, which the position-forecasting world models did not.
+- At 1% false alarms it drops to 51%, below method 4 (58%) and method 2 (67%).
+- **No collapse:** every number in the summary varies (minimum spread ~1.0, the target) and about
+  13 of 16 dimensions are in use. The forecast explains 85% of the variation in the summary at 250 ms,
+  against ~24% for "it stays as it is". That includes easy variation from time and lift speed.
+- **The alarm rule matters more than the summary.** From the same model, distance from healthy
+  catches 70% and the decoded cube drop 58%.
+- **Looking ahead helps a little, and only briefly:** +5 points at 250 ms, none at 500 ms, and it
+  hurts at 1 s. With 3 seeds, +5 is suggestive, not settled.
+- **Prediction:** right on the ranking (above the checker, below method 2, level with method 4), wrong
+  on the reason. False alarms are not heavy cubes (median 0.14 kg vs 0.13 for all successes). They
+  are **off-centre grasps that hold**: about twice the usual aiming error, and over half of them
+  alarm before the lift starts. They look odd and are fine. (True mass and aiming error were used for
+  this analysis only.)
+- The false alarms are also unstable: 43 different successes across the 3 seeds, only 7 in all three.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

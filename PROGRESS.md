@@ -734,8 +734,9 @@ For reference: checker 56%, set up on clean data.
   thresholds rule), so the hidden failures in that range are the cause. With 20 labels, about 28% of its
   "successes" are failures, which makes failing look normal.
 - **Method 2 copes better** because the labelled failures still point the right way, even when similar attempts are
-  called successes. Its picks vary a lot (14-40% at 20 labels). At 20 or fewer labels its epoch rule often stopped
-  after 1 epoch, since held-out loss on corrupted labels is a poor guide; a better rule might lift it.
+  called successes. Its picks vary a lot (14-40% at 20 labels). Up to 50 labels its epoch rule stopped
+  after 1 epoch in 17 of 20 runs, since held-out loss on corrupted labels is a poor guide. So its numbers there
+  are probably too low, and a better rule would widen its lead.
 - **Thresholds from the corrupted pool are hopeless for both:** 3-8% of slips up to 100 labels. The alarm level is
   set so high that almost nothing triggers it. The main numbers assume a clean calibration set.
 - **Prediction: wrong** on the crossover (there is none). Right that hidden failures hurt the latent model, but far

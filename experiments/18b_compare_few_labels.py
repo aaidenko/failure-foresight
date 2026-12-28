@@ -100,7 +100,7 @@ for ax, corrupted in zip(axes, (False, True)):
         ax.spines[sp].set_visible(False)
 axes[0].axhline(100 * checker["slip"], color="#52514e", lw=1.5, ls="--", label="checker (clean data)")
 axes[0].set_ylabel("slips caught (%)")
-axes[0].legend(frameon=False, fontsize=8, loc="lower right")
+axes[0].legend(frameon=False, fontsize=8, loc="upper left")
 fig.suptitle("Unlabelled failures counted as successes: slips caught at 5% (training, out-of-fold; bands = range over picks)", fontsize=10, x=0.01, ha="left")
 fig.tight_layout()
 fig.savefig(ROOT / "figures/18_few_labels.png")

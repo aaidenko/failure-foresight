@@ -5,11 +5,16 @@ the 21 decision-window steps. Saves fold models, out-of-fold scores for all thre
 collapse checks to runs/models*/method5_h<H>_*.
 
   python experiments/15_latent_world_model.py 5 0      # H = 5 steps (250 ms), seed offset 0 (also 7, 11)
+
+FEW=<labels>:<pick> (decision 18, 'failures are rare'): train without the unlabelled failures of
+18_few_labels.py; saves to runs/fewlabels/removed_latent/<labels>_p<pick>_s<seed>/.
 """
 import json
+import os
 import pathlib
 import sys
 import time
+from importlib import import_module
 
 import numpy as np
 import pandas as pd
@@ -31,6 +36,13 @@ STEPS_PER_BATCH, ATTEMPTS_PER_STEP = 4, 128
 W_MATCH, W_VARY, W_DUP = 25.0, 25.0, 1.0
 MODELS = ROOT / "runs/models"
 OUT = ROOT / (f"runs/models_seed{OFFSET}" if OFFSET else "runs/models")
+FEW = os.environ.get("FEW")
+if FEW:
+    sys.path.insert(0, str(ROOT / "experiments"))
+    few = import_module("18_few_labels")
+    n_few, pick = FEW.split(":")
+    n_few, pick = n_few if n_few == "all" else int(n_few), int(pick)
+    OUT = few.OUT / f"removed_latent/{n_few}_p{pick}_s{OFFSET}"
 OUT.mkdir(parents=True, exist_ok=True)
 TAG = f"method5_h{H}"
 CUBE_Z = FEATURE_NAMES.index("cube_rel_z")
@@ -59,7 +71,12 @@ def tensors(obs_list, mean, std):
 
 
 def train_fold(k):
-    idx = np.flatnonzero(fold != k)
+    use = fold != k
+    if FEW:
+        labels = tr.label.to_numpy()
+        use = use & few.available(labels, few.labelled(labels, fold, k, n_few, pick))
+        print(f"fold {k}: {(use & is_success).sum()} successes, {(use & ~is_success).sum()} failures", flush=True)
+    idx = np.flatnonzero(use)
     obs = [o for i in idx for o in aug_obs[i]]
     succ = np.repeat(is_success[idx], N_AUG)
     F = np.stack([step_features(o)[now] for o in obs])

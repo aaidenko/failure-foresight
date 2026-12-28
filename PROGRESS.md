@@ -685,6 +685,28 @@ simple checker at the same false-alarm rate, if it forecasts a learned summary a
 healthy grasps. Forecasting positions mostly doesn't. A direct failure predictor is still slightly ahead, but it needs
 labelled failures and the latent model doesn't.
 
+## 2026-12-29: Decision 18, second version: the other failures are removed
+
+**Question:** the same as before, but unlabelled failures now don't exist in the training data (18a, option A). This is
+the "failures are simply rare" case: every success really is one.
+
+**Fixed before running** (label counts, picks, weighting and the main comparison at 20 labels are unchanged)
+- Both models train on all successes plus the labelled failures only. That includes input scaling and method 2's
+  choice of epoch. All held-out attempts are still scored, so every slip counts in the evaluation.
+- The latent model's forecaster is **retrained** for every label count and pick, since it learns from the motion of
+  whatever attempts exist. Its healthy range uses successes only. Same recipe as decision 15 (250 ms). Picks 0-4
+  use training seeds 0, 7, 11, 0, 7. With 0 labels there is one run per seed.
+- About 354 successes per training fold, so 20 failures is a ~5% failure rate, close to real use.
+- Thresholds need no clean-data assumption this time: every training success is genuine.
+- "All" is the original setup, so the earlier runs are reused. Check: the new code with "all" has to
+  reproduce them.
+- **A win at 20 labels** means significantly more slips caught (exact McNemar, p < 0.05) in at least 3 of 5 picks,
+  never significantly fewer, and no significant rise in false alarms.
+- Training split only.
+- **Prediction (Claude's):** the latent model holds up at about 55-60% of slips with 0 to 20 labels, a bit below its
+  usual 70% because it rarely or never sees a failure's motion. Method 2 gets about 45% at 20 labels and overtakes
+  it between 50 and 100.
+
 ## 2026-12-28 (later): Decision 18: few labelled failures
 
 **Question:** as labelled failures get scarce, when does the latent world model overtake method 2?

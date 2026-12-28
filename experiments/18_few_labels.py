@@ -1,6 +1,7 @@
 """Decision 18: few labelled failures, the rest mistakenly counted as successes. TRAINING split only.
 
   python experiments/18_few_labels.py method2 20    # train method 2 with 20 labelled failures per training fold (or 'all')
+  python experiments/18_few_labels.py removed 20    # the same, but the other failures are left out of training
   python experiments/18_few_labels.py latent        # refit the latent model's healthy range for every label count
   python experiments/18_few_labels.py check         # the faster training code must match the original method 2
 
@@ -52,13 +53,18 @@ def labelled(labels, fold, k, n, pick):
     return known
 
 
+def available(labels, known):
+    """The 'failures are rare' version: unlabelled failures don't exist for training. Successes and labelled ones do."""
+    return (labels == "success") | known
+
+
 def observations(ids, seed_offset=0):
     recs = [store.load_attempt("05_main", a) for a in ids]
     ev, au = np.random.default_rng(0), np.random.default_rng(SEED + seed_offset)
     return [observe(r, NoiseModel(), ev) for r in recs], [[observe(r, NoiseModel(), au) for _ in range(N_AUG)] for r in recs]
 
 
-def method2(n, weighted=True, picks=N_PICKS):
+def method2(n, weighted=True, picks=N_PICKS, removed=False):
     torch.set_num_threads(2)
     ids, labels, fold = load()
     ev, au = observations(ids)
@@ -69,17 +75,24 @@ def method2(n, weighted=True, picks=N_PICKS):
     def rows(F, mean, std):          # the 21 window steps' flattened look-back windows, (attempts, 21, WINDOW*F)
         return torch.from_numpy(np.stack([windows(normalize(f, mean, std))[NOW] for f in F]))
 
-    data = []
-    for k in range(K):
-        t = fold != k
+    def prepare(k, use):             # training rows come from `use` only; every held-out attempt gets scored
+        t = (fold != k) & use
         mean, std = fit_scaling(Fa[t][:, :, NOW].reshape(-1, N_FEATURES))
-        data.append((mean, std, rows(Fa[t].reshape(-1, T, N_FEATURES), mean, std), rows(Fe[~t], mean, std)))
+        return rows(Fa[t].reshape(-1, T, N_FEATURES), mean, std), rows(Fe[fold == k], mean, std)
+
+    everyone = np.ones(len(ids), bool)
+    data = None if removed else [prepare(k, everyone) for k in range(K)]
     out = {}
     for pick in range(picks):
-        t0, curves, states = time.time(), [], []
-        for k, (mean, std, xt, xv) in enumerate(data):
-            y = labelled(labels, fold, k, n, pick).astype(np.float32)
-            yt, yv = torch.from_numpy(np.repeat(y[fold != k], N_AUG)), torch.from_numpy(y[fold == k])
+        t0, curves, states, held = time.time(), [], [], []
+        for k in range(K):
+            known = labelled(labels, fold, k, n, pick)
+            use = available(labels, known) if removed else everyone
+            xt, x_all = prepare(k, use) if removed else data[k]
+            held.append(x_all)
+            xv = x_all[torch.from_numpy(use[fold == k])]          # epoch choice: only attempts that exist for training
+            y = known.astype(np.float32)
+            yt, yv = torch.from_numpy(np.repeat(y[(fold != k) & use], N_AUG)), torch.from_numpy(y[(fold == k) & use])
             w = (1 - yt).sum() / yt.sum() if weighted else torch.tensor(1.0)
             loss_fn = nn.BCEWithLogitsLoss(pos_weight=w)
             torch.manual_seed(SEED + k + 1000 * pick)
@@ -99,13 +112,13 @@ def method2(n, weighted=True, picks=N_PICKS):
             curves.append(curve); states.append(st)
         best = int(np.argmin(np.mean(curves, 0)))
         s = np.zeros((len(ids), T))
-        for k, (_, _, _, xv) in enumerate(data):
+        for k, xv in enumerate(held):
             net.load_state_dict(states[k][best])
             with torch.no_grad():
                 # the raw output, not the probability: same ranking, no ties when probabilities saturate at 1
                 s[np.ix_(fold == k, NOW)] = net.net(xv).squeeze(-1).numpy()
         out[f"p{pick}"] = s
-        print(f"method 2, {n} labels, pick {pick}: epoch {best + 1}, {time.time() - t0:.0f} s", flush=True)
+        print(f"method 2{' (others removed)' if removed else ''}, {n} labels, pick {pick}: epoch {best + 1}, {time.time() - t0:.0f} s", flush=True)
     return out
 
 
@@ -178,8 +191,8 @@ def latent():
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    if sys.argv[1] == "method2":
+    if sys.argv[1] in ("method2", "removed"):
         n = sys.argv[2] if sys.argv[2] == "all" else int(sys.argv[2])
-        np.savez_compressed(OUT / f"method2_{n}.npz", **method2(n))
+        np.savez_compressed(OUT / f"{sys.argv[1]}_{n}.npz", **method2(n, removed=sys.argv[1] == "removed"))
     else:
         {"latent": latent, "check": check}[sys.argv[1]]()

@@ -22,6 +22,8 @@ def test_label_picks():
             assert y[fold != k].sum() == (in_train.sum() if n == "all" else n)
             assert y[fold == k].any()
             assert not (prev & ~y).any()                 # nested
+            use = f.available(labels, y)                 # 'removed' version: no unlabelled failure is trained on
+            assert use[labels == "success"].all() and (use & (labels != "success") == y).all()
             prev = y
         assert (prev == (labels != "success")).all()     # 'all' labels every failure
     assert (f.labelled(labels, fold, 0, 20, 0) != f.labelled(labels, fold, 0, 20, 1)).any()

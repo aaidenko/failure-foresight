@@ -717,6 +717,36 @@ labelled failures and the latent model doesn't.
   what counts as healthy. It still leads at 5 and 10 labels, and method 2 overtakes it somewhere
   between 20 and 50.
 
+**Results (training out-of-fold;** `results/18_few_labels.json`, `figures/18_few_labels.png`**): the latent model
+never overtakes method 2, and hidden failures cripple it.**
+
+| Labelled failures per fold (rest counted as successes) | 0 | 5 | 10 | **20** | 50 | 100 | all |
+|---|---|---|---|---|---|---|---|
+| Latent world model, slips at 5% | 12% | 12% | 12% | **13%** | 14% | 17% | 70% |
+| Method 2, slips at 5% | - | 13% | 21% | **27%** (14-40) | 24% | 60% | 84% |
+
+For reference: checker 56%, set up on clean data.
+- **At 20 labels, the main comparison, method 2 wins** in 4 of 5 picks (12/40, 12/37, 10/53, 13/28, 14/19; only latent
+  / only method 2). At 5 labels they tie. From 10 up, method 2 is ahead on average at every count.
+- **Neither is usable up to 50 labels:** both are far below the plain checker. Only method 2 recovers to the
+  checker's level at 100.
+- **Why the latent model collapses:** only its healthy range changes between columns (same forecaster, same
+  thresholds rule), so the hidden failures in that range are the cause. With 20 labels, about 28% of its
+  "successes" are failures, which makes failing look normal.
+- **Method 2 copes better** because the labelled failures still point the right way, even when similar attempts are
+  called successes. Its picks vary a lot (14-40% at 20 labels). At 20 or fewer labels its epoch rule often stopped
+  after 1 epoch, since held-out loss on corrupted labels is a poor guide; a better rule might lift it.
+- **Thresholds from the corrupted pool are hopeless for both:** 3-8% of slips up to 100 labels. The alarm level is
+  set so high that almost nothing triggers it. The main numbers assume a clean calibration set.
+- **Prediction: wrong** on the crossover (there is none). Right that hidden failures hurt the latent model, but far
+  more than expected.
+- **How far this goes:** 35% of our attempts fail, so uncounted failures flood the healthy set. At a realistic ~5%
+  failure rate there would be far fewer to hide. This does not test the case where failures are simply rare
+  (18a, option A), or a healthy range that ignores outliers.
+- Retraining method 2 with identical data and seed but different rounding gave 78% instead of 84% (one run,
+  unweighted), so single-run gaps of ~5 points are not reliable for it either. The 5 weighted runs gave 83-86%.
+- **No sealed set was simulated.** There is no training-data win to confirm.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

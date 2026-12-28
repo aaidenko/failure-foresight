@@ -26,6 +26,7 @@ simulator's exact state. The detectors see only noisy observations.
 | 11. Richer forecasts for the current world model: also forecast arm sag and finger gap; two-outcome (holds / falls) mixture instead of one bell curve | ✅ on training data (decision 14): 63% of slips, no better than the old world model's best; training only on the decision window lifts 2 futures to ~66% over 3 seeds. Final-run picks: 2 futures (window-only, 1 s) and 1 future (all steps, 500 ms) |
 | 12. Latent world model (small RoboJEPA-style): predict the future embedding of the last 500 ms instead of positions; alarm on distance from successful grasps, no failure examples | ✅ on training data (decision 15): 70% of slips at 250 ms (3 seeds), level with method 4, below method 2. Final-run pick: 250 ms |
 | 13. World model for "what if I act differently?": choose the recovery (lift slower, set down, re-grasp) by imagining each option; joins milestones 6 and 7 | planned (decision 16) |
+| 14. When is a world model worth it? Few labelled failures, the rest mistakenly counted as successes | ✅ on training data (decision 18): not here. Hidden failures cripple the latent model (13% of slips at 20 labels, method 2 27%, checker 56%) |
 
 ## Main result (final run on 1,000 fresh attempts)
 
@@ -130,6 +131,9 @@ python experiments/13b_compare_generative.py
 python experiments/17_final_run.py rehearse   # checks the pipeline on used data
 GRASPWARN_UNSEAL=12_fresh_test python experiments/17_final_run.py run   # refuses if results already exist
 GRASPWARN_UNSEAL=12_fresh_test python experiments/17b_report.py
+python experiments/18_few_labels.py check && python experiments/18_few_labels.py latent
+for n in 5 10 20 50 100 all; do python experiments/18_few_labels.py method2 $n; done   # ~5 min
+python experiments/18b_compare_few_labels.py
 python -m pytest -q                   # information rules, labels, evaluation
 ```
 

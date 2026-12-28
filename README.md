@@ -25,7 +25,7 @@ simulator's exact state. The detectors see only noisy observations.
 | 10. Generative world model (small DreamZero-style): sample many futures of cube position, finger gap and arm sag given the plan; alarm on the average drop | ✅ on training data (decision 13): 62% of slips at 500 ms (3 seeds), below the 2-future and latent models. Final-run pick: 500 ms |
 | 11. Richer forecasts for the current world model: also forecast arm sag and finger gap; two-outcome (holds / falls) mixture instead of one bell curve | ✅ on training data (decision 14): 63% of slips, no better than the old world model's best; training only on the decision window lifts 2 futures to ~66% over 3 seeds. Final-run picks: 2 futures (window-only, 1 s) and 1 future (all steps, 500 ms) |
 | 12. Latent world model (small RoboJEPA-style): predict the future embedding of the last 500 ms instead of positions; alarm on distance from successful grasps, no failure labels (it does learn from failures' motion) | ✅ on training data (decision 15): 70% of slips at 250 ms (3 seeds), level with method 4, below method 2. Final-run pick: 250 ms |
-| 13. World model for "what if I act differently?": choose the recovery (lift slower, set down, re-grasp) by imagining each option; joins milestones 6 and 7 | planned (decision 16) |
+| 13. World model for "what if I act differently?": choose the recovery (lift slower, set down, re-grasp) by imagining each option; joins milestones 6 and 7 | in progress (decision 16): simulator and data done. Perfect choices would score 0.91, the best fixed habit 0.66; models next |
 | 14. When is a world model worth it? Few labelled failures, the rest mistakenly counted as successes | ✅ on training data (decision 18): not here. Hidden failures cripple the latent model (13% of slips at 20 labels, method 2 27%, checker 56%) |
 | 15. The same with the other failures removed, so failures are simply rare | ✅ on training data (decision 18): the latent model beats method 2 with 5-10 failures (52-60% vs 20-38% of slips), is about level at 20 and behind from 50. With 5-20 it is not clearly better than the checker (56%) |
 
@@ -139,6 +139,8 @@ for n in 5 10 20 50 100; do python experiments/18_few_labels.py removed $n; pyth
 for s in 0 7 11; do FEW=0:0 python experiments/15_latent_world_model.py 5 $s; done
 for n in 5 10 20 50 100; do p=0; for s in 0 7 11 0 7; do FEW=$n:$p python experiments/15_latent_world_model.py 5 $s; p=$((p+1)); done; done   # ~40 min one at a time
 python experiments/18c_compare_removed.py
+python experiments/16_recovery_data.py dev && python experiments/16_recovery_data.py train   # ~25 min, 5 processes
+python experiments/16b_describe_recovery.py
 python -m pytest -q                   # information rules, labels, evaluation
 ```
 

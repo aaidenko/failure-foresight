@@ -730,6 +730,27 @@ different action from some step on; throwaway script, outcomes judged by "held a
 **Prediction (Claude's), before generating:** no fixed habit scores above 0.70, perfect choices score about 0.90, and
 squeezing is the best choice for most slips while re-grasping is for most misses.
 
+**The data** (`experiments/16b_describe_recovery.py`, `results/16b_recovery_data.json`; ground truth only, no models yet).
+Development set, 500 attempts, decided at 300 ms:
+
+| If carried on, it would be a | attempts | continue | squeeze | re-grasp | re-grasp + squeeze |
+|---|---|---|---|---|---|
+| success | 310 | 100% held | 100% | 89% | 92% |
+| slip | 105 | 0% | 64% | 23% | 91% |
+| miss | 64 | 0% | 0% | 70% | 75% |
+| unstable | 21 | 100% | 100% | 86% | 100% |
+| **score, costs included** | 500 | **0.66** | 0.60 | 0.63 | 0.60 |
+
+- **Perfect choices score 0.91, the best fixed habit 0.66** (always continue): room of 0.25 (95% bootstrap 0.22-0.28). It stays
+  0.18-0.25 at the other non-zero costs tried. With no costs it shrinks to 0.06, because re-grasp + squeeze nearly always works.
+- No model can reach 0.91: part of it is luck, since the second aiming error isn't known when deciding.
+- Knowing only success / slip / miss and always answering continue / squeeze / re-grasp would score about 0.83.
+- Best option for slips: squeeze 58, re-grasp 24, re-grasp + squeeze 18, nothing works 5. For misses: re-grasp 45, re-grasp +
+  squeeze 5, nothing works 14.
+- Re-grasping a good grasp loses it about 1 time in 10, so false alarms now have a real price.
+- Training set: 6,000 attempts, one option each. Squeezing holds 86% when started 50-250 ms after lift onset and 78% at 300 ms.
+- **Prediction: right** on all three parts.
+
 ## 2026-12-29: Decision 18, second version: the other failures are removed
 
 **Question:** the same as before, but unlabelled failures now don't exist in the training data (18a, option A). This is

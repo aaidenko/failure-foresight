@@ -707,6 +707,41 @@ the "failures are simply rare" case: every success really is one.
   usual 70% because it rarely or never sees a failure's motion. Method 2 gets about 45% at 20 labels and overtakes
   it between 50 and 100.
 
+**Results (training out-of-fold;** `results/18c_few_labels_removed.json`, `figures/18c_few_labels_removed.png`**): there is
+a crossover. The latent model clearly leads with 5-10 failures, but not by our rule at 20, and it is not clearly
+better than the plain checker anywhere in that range.**
+
+| Failures available per fold | 0 | 5 | 10 | **20** | 50 | 100 | all |
+|---|---|---|---|---|---|---|---|
+| Latent world model, slips at 5% | 46% | 52% | 60% | **62%** (57-74) | 62% | 65% | 70% |
+| Method 2, slips at 5% | - | 20% | 38% | **55%** (35-74) | 69% | 75% | 84% |
+| Method 2, fixed 20 epochs (added afterwards) | - | 30% | 49% | **64%** | 74% | 79% | - |
+| Latent, slips at 1% | 23% | 29% | 39% | 41% | 40% | 38% | 51% |
+| Method 2, slips at 1% | - | 14% | 28% | 46% | 60% | 62% | 68% |
+
+Checker (needs no failures): 56% at 5%, 49% at 1%.
+- **At 20 labels, not a win by the rule set beforehand.** The latent model is significantly ahead in 3 picks, behind in 1
+  and level in 1 (only latent / only method 2: 9/33, 29/6, 11/21, 47/9, 32/10). False alarms are equal.
+- **At 5 and 10 labels it wins:** significantly ahead in 5 of 5 and 4 of 5 picks, never behind.
+- **Method 2's stopping rule held it back again** (it stopped after 1-4 epochs up to 20 labels). With a fixed 20 epochs, a check
+  added after seeing the results, the latent model still leads at 5 (5 of 5) and 10 (4 of 5), but at 20 they are level
+  (1 of 5).
+- **Against the checker:** at 5-20 labels the latent model's gap is significant in only 2 of 15 runs (one at 10, one at
+  20). With no failures at all it is below the checker (46%), and at the 1% setting the checker beats it at every count
+  except "all". It clearly beats the checker from 100 failures up, where method 2 is better still.
+- **The latent model does benefit from failures.** It never uses their labels, but its forecaster learns from their motion:
+  46% with none, 70% with ~190. So "needs no failure examples" is true of its alarm, not of its training.
+- **Method 2 depends on which failures it happens to see:** 35-74% at 20 labels.
+- **Prediction: mostly right.** Latent at 0-20 labels: 46-62% (I said 55-60%, too high at 0 and 5). Method 2 at 20: 55%
+  (I said 45%). The crossover came earlier than I said: between 20 and 50, or about 20 with fixed epochs.
+- Checks: the new code with all failures reproduces both original models (latent to 1e-12, method 2 exactly).
+- **Limits:** the evaluation still has our usual mix of slips, only training is starved of failures. The 5 picks come from
+  one dataset, so they are not independent. The number of successes was fixed at ~354.
+- No sealed set simulated: the main comparison is not a win.
+
+**Both versions together:** the latent model beats method 2 only when failures are very rare *and* none of them are
+hidden among the successes. There, a simple checker does about as well.
+
 ## 2026-12-28 (later): Decision 18: few labelled failures
 
 **Question:** as labelled failures get scarce, when does the latent world model overtake method 2?

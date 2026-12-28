@@ -2,6 +2,7 @@
 
   python experiments/18_few_labels.py method2 20    # train method 2 with 20 labelled failures per training fold (or 'all')
   python experiments/18_few_labels.py removed 20    # the same, but the other failures are left out of training
+  python experiments/18_few_labels.py removed20 20  # diagnostic: the same with a fixed 20 epochs
   python experiments/18_few_labels.py latent        # refit the latent model's healthy range for every label count
   python experiments/18_few_labels.py check         # the faster training code must match the original method 2
 
@@ -64,7 +65,7 @@ def observations(ids, seed_offset=0):
     return [observe(r, NoiseModel(), ev) for r in recs], [[observe(r, NoiseModel(), au) for _ in range(N_AUG)] for r in recs]
 
 
-def method2(n, weighted=True, picks=N_PICKS, removed=False):
+def method2(n, weighted=True, picks=N_PICKS, removed=False, epoch=None):
     torch.set_num_threads(2)
     ids, labels, fold = load()
     ev, au = observations(ids)
@@ -110,7 +111,7 @@ def method2(n, weighted=True, picks=N_PICKS, removed=False):
                     curve.append(loss_fn(z, yv[:, None].expand_as(z)).item())
                 st.append(copy.deepcopy(net.state_dict()))
             curves.append(curve); states.append(st)
-        best = int(np.argmin(np.mean(curves, 0)))
+        best = int(np.argmin(np.mean(curves, 0))) if epoch is None else epoch - 1
         s = np.zeros((len(ids), T))
         for k, xv in enumerate(held):
             net.load_state_dict(states[k][best])
@@ -191,8 +192,9 @@ def latent():
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    if sys.argv[1] in ("method2", "removed"):
+    if sys.argv[1] in ("method2", "removed", "removed20"):
         n = sys.argv[2] if sys.argv[2] == "all" else int(sys.argv[2])
-        np.savez_compressed(OUT / f"{sys.argv[1]}_{n}.npz", **method2(n, removed=sys.argv[1] == "removed"))
+        np.savez_compressed(OUT / f"{sys.argv[1]}_{n}.npz", **method2(n, removed=sys.argv[1] != "method2",
+                                                                               epoch=20 if sys.argv[1] == "removed20" else None))
     else:
         {"latent": latent, "check": check}[sys.argv[1]]()

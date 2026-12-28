@@ -685,6 +685,51 @@ simple checker at the same false-alarm rate, if it forecasts a learned summary a
 healthy grasps. Forecasting positions mostly doesn't. A direct failure predictor is still slightly ahead, but it needs
 labelled failures and the latent model doesn't.
 
+## 2026-12-29 (later): Decision 16: choosing a recovery
+
+**Question:** when a grasp may be failing, can a world model pick the right recovery better than method 2 can?
+
+**Feasibility check first** (exploratory, 90 training attempts: 45 slips, 15 misses, 30 successes; each replayed with a
+different action from some step on; throwaway script, outcomes judged by "held at the end")
+
+| Action | slips saved | misses saved | successes kept |
+|---|---|---|---|
+| lift slower (0.03 m/s) | 0% | 0% | 100% |
+| squeeze hard (command -1) from 50 / 300 / 750 ms after lift onset | 80 / 51 / 29% | 0% | 100% |
+| medium squeeze (-0.10) at 300 ms | 22% | 0% | 100% |
+| set down, look again, re-grasp, same grip | 27% | 73% | 93% |
+| the same, squeezing hard | 91% | 93% | 100% |
+
+- Acting early matters: the same squeeze saves 80% at 50 ms and 29% at 750 ms. First direct evidence that early
+  warning is worth something.
+- Lifting slower never helped. Dropped.
+- Squeezing and re-grasping save partly different slips (18 only squeeze, 7 only re-grasp, 5 both).
+- Re-grasping with a hard squeeze fixes nearly everything, so without costs there is nothing to choose.
+
+**Decision 16** (my choices, all as recommended):
+- **16a, options:** continue; squeeze hard; re-grasp; re-grasp and squeeze hard. Rejected: only continue / re-grasp; adding a
+  medium squeeze.
+- **16b, score:** held cube = 1, minus 0.2 for squeezing hard (could damage a fragile object), minus 0.1 for re-grasping
+  (~5.5 s lost). Other costs reported too. Rejected: capped use of each action; success rate only.
+- **16c, when:** one decision, 300 ms after lift onset. Training data uses varied switch times. Rejected: any moment; 50 ms.
+- **16d, data:** 6,000 new attempts with one random option each, as a real robot could log. For evaluation every option is
+  replayed on each attempt. Rejected: replaying all options in training; 2,000 attempts.
+
+**Details fixed by Claude** (`graspwarn/recovery.py`, `experiments/16_recovery_data.py`)
+- Half the training attempts decide at the 300 ms deadline, half at a random step from the start of closing up to it.
+- Development set: 500 further attempts, all 4 options, decided at 300 ms. Not for final claims: a sealed test set comes once
+  the methods are frozen.
+- The second look at the cube has a fresh, independent 1 cm aiming error. A camera with a constant bias would make re-grasping
+  less useful. The new aim point is only known after re-grasping starts, so models can't use it when deciding.
+- Every lift, first or second, is watched for 7.5 s. "Held" is the usual end-of-hold rule. Heavy creep is not penalised.
+- **Simulator finding:** a plain reset leaves contact data from the previous attempt. In 80 attempts, repeats of the original code
+  differed by up to 1 mm before the deadline, and 1 of 80 outcomes flipped when the preceding attempt differed. Rebuilding the
+  scene before each run makes repeats exact, so all options really share one past. Earlier datasets were made without this. Their attempts are
+  still valid draws, but a few borderline ones depend on run order.
+
+**Prediction (Claude's), before generating:** no fixed habit scores above 0.70, perfect choices score about 0.90, and
+squeezing is the best choice for most slips while re-grasping is for most misses.
+
 ## 2026-12-29: Decision 18, second version: the other failures are removed
 
 **Question:** the same as before, but unlabelled failures now don't exist in the training data (18a, option A). This is

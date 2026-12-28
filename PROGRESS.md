@@ -685,6 +685,38 @@ simple checker at the same false-alarm rate, if it forecasts a learned summary a
 healthy grasps. Forecasting positions mostly doesn't. A direct failure predictor is still slightly ahead, but it needs
 labelled failures and the latent model doesn't.
 
+## 2026-12-28 (later): Decision 18: few labelled failures
+
+**Question:** as labelled failures get scarce, when does the latent world model overtake method 2?
+
+**Decision 18** (my choices; Claude recommended A for the first):
+- **18a, the other failures:** they are **mistakenly counted as successes** (C), the "nobody noticed" case.
+  Rejected: remove them; keep them unlabelled.
+- **18b, label counts:** 5, 10, 20, 50, 100 and all ~190 per training fold, 5 random picks each, plus 0 for the
+  latent model.
+- **18c, help for method 2:** each labelled failure counts more when they are rare (weight = attempts
+  counted as successes / labelled failures).
+- **18d, main comparison:** 20 labelled failures. A win needs significantly more slips caught and no
+  significant rise in false alarms.
+
+**Fixed before running** (`experiments/18_few_labels.py`)
+- Method 2 uses its usual network and recipe. Its epoch count is picked by held-out loss on the same
+  corrupted labels, so it never sees which "successes" are really failures.
+- The latent model's forecaster never used labels, so it doesn't change. Only its healthy range is refitted, now
+  including the hidden failures. Averages cover its 3 trained seeds.
+- Smaller label sets are subsets of larger ones. Both models get the same picks.
+- **Thresholds, a consequence of 18a:** they come from training successes, and about a quarter of those are
+  now hidden failures. The main numbers use genuine successes, so both models are compared at a true 5%
+  false-alarm rate, as in every earlier experiment. That assumes a clean set of successes for calibration.
+  Numbers with thresholds from the corrupted pool are reported next to them.
+- Checks: the new, faster training code has to match the original method 2 code. An exact match of the final
+  scores turned out to be too strict (single-precision rounding grows during training and shifts the
+  best epoch), so the weights are compared in double precision and the results by catch rate.
+- Training split only. A new sealed set comes later, once this is frozen.
+- **Prediction (Claude's):** hidden failures pull the latent model well below its usual 70%, because they stretch
+  what counts as healthy. It still leads at 5 and 10 labels, and method 2 overtakes it somewhere
+  between 20 and 50.
+
 ## 2026-12-03: Redesign: failures emerge from hidden factors
 
 **Why.** Experiments 01–02 picked failures by hand ("aim 6 cm off", "friction = 0.05"), so the

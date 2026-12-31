@@ -685,6 +685,34 @@ simple checker at the same false-alarm rate, if it forecasts a learned summary a
 healthy grasps. Forecasting positions mostly doesn't. A direct failure predictor is still slightly ahead, but it needs
 labelled failures and the latent model doesn't.
 
+## 2026-12-31: Decision 16: the models that choose a recovery
+
+**Decision 16, models** (my choices, all as recommended):
+- **16e, what the world model predicts:** what the sensors will read at 4 moments up to the end of each option. The chance of
+  success is read off that forecast. It never uses outcome labels. Rejected: stretching the latent model; simulating every step.
+- **16f, options:** one network per model, told whether the option re-grasps and whether it squeezes. Method 2 gets the same
+  inputs, data and tuning effort. Rejected: a network per option.
+- **16g, tests, all committed in advance:** (1) all training data; (2) 500, 1,000 and 2,000 attempts; (3) an unseen
+  combination: trained without re-grasp + squeeze, then has to judge it. A simple rule without learning is always included.
+
+**Fixed before training** (`graspwarn/methods/recovery_models.py`, `experiments/16c_recovery_models.py`)
+- Inputs for both: the last 500 ms of the usual features, plus the two flags. Same network body.
+- World model: 2 or 4 possible futures. Each gives cube position relative to the gripper, cube height and finger gap, 500 ms after the
+  decision, 1.5 s and 4 s into the final lift, and at the end. P(held) = share of imagined endings that pass the usual held
+  rule. On training data, applying that rule to sensor readings matches the true outcome 99.9% of the time.
+- So the last moment of the world model's target almost contains the outcome. It is label-free, but it is not a very different task.
+- Tuning: 6 configurations each, chosen by each model's own 5-fold held-out loss within the setting's own data, with the same step
+  budget (3,000). The 5 fold networks are averaged. 3 runs per setting; each small-data run draws a different subset.
+- Each model picks the option with the highest P(held) minus cost.
+- Simple rule: fingers closed narrower than the cube -> re-grasp; cube not following -> squeeze; else continue (checker with
+  its frozen 5% threshold).
+- **Main measure:** average score on the 500 development attempts. A difference counts if the 95% bootstrap interval over
+  attempts, on scores averaged over the 3 runs, excludes 0. Development data only: the final claim needs a sealed set.
+- **Unseen combination:** re-grasp + squeeze is the best choice in only ~5% of attempts, so the score can barely show a difference.
+  The main measure there is the error of the predicted hold chance for that option (Brier score). The score is reported too.
+- **Prediction (Claude's):** with all data the two tie at about 0.80 and both beat the rule. With 500 attempts the world model leads.
+  Both do clearly worse on the unseen combination, the world model a little less.
+
 ## 2026-12-29 (later): Decision 16: choosing a recovery
 
 **Question:** when a grasp may be failing, can a world model pick the right recovery better than method 2 can?

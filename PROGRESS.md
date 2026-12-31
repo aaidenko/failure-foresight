@@ -753,6 +753,31 @@ Always continue 0.662, simple rule 0.778, perfect choices 0.911 (not reachable).
 - What follows: if the gap closes, FarmShare is worth it for 100,000+ attempts. If not, no more data for this version.
 - **Prediction (Claude's):** the gap shrinks but does not close (about -0.01). The hint holds up, but smaller.
 
+**Results (dev2, 1,000 fresh attempts;** `results/16e_more_data.json`, `figures/16e_more_data.png`**): the gap did not close. The world model
+is clearly better at predicting the combination it never tried.**
+
+| | 6,000 attempts | 20,000 attempts |
+|---|---|---|
+| Score: world model | 0.827 | **0.848** |
+| Score: method 2 | 0.846 | **0.860** |
+| World model minus method 2 (95%) | -0.019 (-0.028, -0.011) | **-0.012 (-0.018, -0.006)** |
+| Unseen combination, score: world model / method 2 | 0.834 / 0.836 | 0.852 / 0.852 |
+| Unseen combination, hold-chance error (Brier): world model / method 2 | 0.138 / 0.153 | 0.114 / 0.155 |
+| Difference in that error (95%), below 0 favours the world model | **-0.015 (-0.020, -0.010)** | -0.040 (-0.050, -0.032) |
+
+Always continue 0.667, simple rule 0.755, perfect choices 0.904. The 6,000 column is the saved 12,000-step models.
+- **Main question: not closed**, by the rule fixed beforehand. Both models gained from more data (world model +0.021, method 2 +0.014), but the
+  change in the gap, +0.007 (-0.002, 0.016), is not clear. So we cannot say that more data favours the world model.
+- **The hint holds up** on fresh attempts, with models trained before those attempts existed. With 20,000 attempts the advantage is larger:
+  the world model's error falls from 0.138 to 0.114, method 2's does not improve.
+- **What that advantage does not show:** the choices are no better (score difference 0.000, -0.006 to 0.006), because re-grasp + squeeze is rarely the
+  best option. Its error is also still above always guessing the option's true 88% rate (0.102), a rate neither model could know.
+  It is one held-out option in one task.
+- **Prediction: mostly right.** The gap did not close and is about -0.01; the shrinking itself is not established. The hint held up, but not smaller.
+- **What follows, as fixed beforehand:** no more data for this version, so no 100,000-attempt run on FarmShare.
+- **Limits:** development data, no sealed set. The world model's best steps (up to 22,600) came close to the 24,000 limit in some runs, so
+  longer training might add a little.
+
 ## 2026-12-29 (later): Decision 16: choosing a recovery
 
 **Question:** when a grasp may be failing, can a world model pick the right recovery better than method 2 can?

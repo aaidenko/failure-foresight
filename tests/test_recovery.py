@@ -82,6 +82,16 @@ def test_new_draws_are_new():
     used = {20261203, 20261205, 20261224}
     assert not used & {s["master"] for s in g.SETS.values()}
     J = g.jobs("train")
+    assert len(J) == 20000
+    n = g.SETS["train"]["n"]
+    g.SETS["train"]["n"] = 6000
+    try:
+        assert g.jobs("train") == J[:6000]            # growing the set left the first 6,000 alone
+    finally:
+        g.SETS["train"]["n"] = n
+    seeds = [{j[1].seed for j in g.jobs(s)} for s in g.SETS]
+    assert not (seeds[0] & seeds[1] or seeds[0] & seeds[2] or seeds[1] & seeds[2])
+    J = J[:6000]
     d = np.array([j[4] for j in J])
     assert len(J) == 6000 and d.min() == 70 and d.max() == 90 and 0.47 < (d == 90).mean() < 0.53
     share = np.unique([j[3][0] for j in J], return_counts=True)[1] / len(J)

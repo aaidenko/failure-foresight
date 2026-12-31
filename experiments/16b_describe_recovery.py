@@ -25,6 +25,7 @@ def table(name):
 
 
 dev, tr = table("dev"), table("train")
+tr = tr[tr.id < 6000].copy()                    # the original training set
 assert len(dev) == 2000 and len(tr) == 6000 and tr.id.is_unique and (dev.groupby("id").size() == 4).all()
 H = dev.pivot(index="id", columns="option", values="held")[list(OPTIONS)].astype(float)
 lab = dev[dev.option == "continue"].set_index("id").label.loc[H.index]

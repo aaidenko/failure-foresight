@@ -63,10 +63,24 @@ def test_mixture_loss_and_hold_chance_by_hand():
     assert abs(net.p_held(x, np.zeros((4, 5)), tstd, draws=20000)[0] - (0.75 * above(0.15) + 0.25 * above(0.0))) < 0.01
 
 
+def test_saved_models_reload_exactly(tmp_path):
+    rng = np.random.default_rng(0)
+    H = rng.normal(size=(60, 10, 16)).astype(np.float32)
+    for kind, t in (("direct", rng.integers(0, 2, 60).astype(np.float32)), ("world", rng.normal(size=(60, 4, 5)).astype(np.float32))):
+        d = {"H": H, "flags": M.FLAGS[np.arange(60) % 4], "target": t}
+        f = M.fit(kind, d, d, dict(hidden=8, wd=0, M=3), 0, steps=4, every=2)[2]
+        torch.save([(f.net.state_dict(), f.mean, f.std, f.tmean, f.tstd)], tmp_path / kind)
+        np.testing.assert_array_equal(E.load_fitted(tmp_path / kind, kind)[0].p_held(H), f.p_held(H))
+
+
 def test_subsets_are_nested_and_unseen_leaves_the_combination_out():
     z = {"id": np.arange(6000), "option": np.arange(6000) % 4}
     for run in range(3):
         s = [set(E.subset(z, n, run)) for n in ("500", "1000", "2000", "all")]
         assert [len(q) for q in s] == [500, 1000, 2000, 6000] and s[0] < s[1] < s[2] < s[3]
-    assert set(z["option"][E.subset(z, "unseen", 0)]) == {0, 1, 2}
+    big = {"id": np.arange(20000), "option": np.arange(20000) % 4}
+    for s in ("500", "all", "unseen"):                # adding data must not change the original settings
+        np.testing.assert_array_equal(E.subset(z, s, 1), E.subset(big, s, 1))
+    assert len(E.subset(big, "20000", 0)) == 20000 and len(E.subset(big, "unseen20000", 0)) == 15000
+    assert set(z["option"][E.subset(z, "unseen", 0)]) == set(big["option"][E.subset(big, "unseen20000", 0)]) == {0, 1, 2}
     assert len(E.GRID["world"]) == len(E.GRID["direct"]) == 6

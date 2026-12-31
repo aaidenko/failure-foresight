@@ -742,6 +742,17 @@ Always continue 0.662, simple rule 0.778, perfect choices 0.911 (not reachable).
 - **Limits:** development data, one task, one decision time. The rule's threshold was set for alarms, not for this score, so a tuned rule could do
   better. No sealed set was made.
 
+**Follow-up: does more data close the gap?** (my choice, 2026-12-31). Fixed before generating:
+- 14,000 more one-option attempts, so 20,000 in total (the first 6,000 are unchanged). Same models, same 6 configurations each, 3 runs.
+  Step budget 24,000 for both, since the world model needed more steps with more data.
+- **New development set:** 1,000 fresh attempts with all options replayed (`dev2`), because the gap is ~0.01 and 500 attempts are too few.
+- **Main question:** world model minus method 2 at 20,000 attempts, on dev2. World model ahead: the 95% interval is above 0. Gap closed: the
+  interval includes 0 and the difference is smaller than 0.005 either way. Otherwise: not closed.
+- **The hint from above:** the saved 6,000-attempt models (12,000 steps), scored on dev2 without retraining. It holds up if the
+  world model's hold-chance error on the unseen combination is lower again, with the interval excluding 0. The same at 20,000 is reported too.
+- What follows: if the gap closes, FarmShare is worth it for 100,000+ attempts. If not, no more data for this version.
+- **Prediction (Claude's):** the gap shrinks but does not close (about -0.01). The hint holds up, but smaller.
+
 ## 2026-12-29 (later): Decision 16: choosing a recovery
 
 **Question:** when a grasp may be failing, can a world model pick the right recovery better than method 2 can?

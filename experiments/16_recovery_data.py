@@ -1,10 +1,12 @@
 """Decision 16: data for choosing a recovery. New draws, same hidden-factor ranges as the main dataset.
 
-  python experiments/16_recovery_data.py train   # 6,000 attempts, ONE random option each (what a real robot could log)
+  python experiments/16_recovery_data.py train   # 20,000 attempts (the first 6,000 were used alone at first), ONE random option each (what a real robot could log)
   python experiments/16_recovery_data.py dev     # 500 attempts, all 4 options replayed from the same state, decided at 300 ms
 
 train: half the attempts decide at the 300 ms deadline (step 90), half at a random earlier step from the start of closing.
-dev is for development only. A sealed test set comes later, once the methods are frozen.
+  python experiments/16_recovery_data.py dev2    # 1,000 more like dev, unseen when the 20,000-attempt test was designed
+
+dev and dev2 are for development only. A sealed test set comes later, once the methods are frozen.
 Runs 5 processes; finished chunks are kept, so it can be stopped and restarted.
 """
 import multiprocessing as mp
@@ -20,7 +22,9 @@ from graspwarn.evaluate import DEADLINE_STEP, WINDOW_START  # noqa: E402
 from graspwarn.randomize import RANGES, sample_params  # noqa: E402
 from graspwarn.recovery import OPTIONS  # noqa: E402
 
-SETS = {"train": dict(n=6000, master=20261229, env=200_000), "dev": dict(n=500, master=20261230, env=300_000)}
+# train grew from 6,000 to 20,000 on 2026-12-31. Draws are sequential, so the first 6,000 are unchanged.
+SETS = {"train": dict(n=20_000, master=20261229, env=200_000), "dev": dict(n=500, master=20261230, env=300_000),
+        "dev2": dict(n=1000, master=20270101, env=400_000)}
 OUT = ROOT / "runs/16_recovery"
 CHUNK = 50
 

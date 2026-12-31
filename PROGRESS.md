@@ -713,6 +713,35 @@ labelled failures and the latent model doesn't.
 - **Prediction (Claude's):** with all data the two tie at about 0.80 and both beat the rule. With 500 attempts the world model leads.
   Both do clearly worse on the unseen combination, the world model a little less.
 
+**Results (development set, 500 attempts;** `results/16d_recovery_models.json`, `figures/16d_recovery.png`**): method 2 chooses
+recoveries better than the world model. Both beat the simple rule once they have all the data.**
+
+| Average score | 500 | 1,000 | 2,000 | all 6,000 | unseen combination |
+|---|---|---|---|---|---|
+| World model | 0.662 | 0.662 | 0.779 | **0.826** | 0.824 |
+| Method 2 | 0.662 | 0.710 | 0.829 | **0.843** | 0.839 |
+| World model minus method 2 (95%) | 0 | -0.048 (-0.063, -0.035) | -0.050 (-0.075, -0.025) | **-0.017 (-0.030, -0.004)** | -0.016 (-0.030, -0.002) |
+
+Always continue 0.662, simple rule 0.778, perfect choices 0.911 (not reachable).
+- **Test 1, all data: method 2 wins** by a small margin that counts under the rule set beforehand. It also leads at all four other cost
+  settings (by 0.014-0.043). Against the simple rule: world model +0.048 (0.025, 0.073), method 2 +0.065 (0.039, 0.092).
+- **Test 2, less data: method 2 wins** at 1,000 and 2,000. At 500 both always continue, so neither has learned anything
+  useful. The world model needs about 2,000 attempts to match the rule.
+- **Test 3, unseen combination: a tie on the main measure.** Error of the predicted hold chance (Brier) 0.152 vs 0.147, difference
+  +0.005 (-0.002, 0.012). Both are worse than always guessing its true 90% rate (0.092). The score hardly
+  drops for either, because the option is rarely needed.
+- **Where the world model loses: slips.** In the 67 attempts where continuing fails and squeezing works, it gives continuing a 50% chance (method 2 25%, truth
+  0%) and a plain re-grasp 65% (43%, truth 13%). A likely reason: it spends its effort predicting 20 sensor numbers, and few of them decide the choice. Not tested.
+- **Diagnostic added afterwards:** with all data the world model's best point was at the 3,000-step limit, so both got 12,000 steps. The world
+  model rises to 0.831, method 2 is unchanged (it had stopped by 1,150). The gap becomes -0.012 (-0.024, 0.000), borderline. On the unseen
+  combination the score is level (-0.003), and the world model's hold-chance error is now lower (-0.012, 95% -0.019 to -0.005).
+  That is the first hint of an advantage in generalising, but it was found after looking, so it needs a fresh test.
+- **Prediction: mostly wrong.** Right that both reach roughly 0.80+ and beat the rule with all data. Wrong on the tie, on the world model leading
+  with little data, and on the score dropping for the unseen combination.
+- **More data still helps:** from 2,000 to 6,000 attempts the world model gains 0.047 and method 2 0.014.
+- **Limits:** development data, one task, one decision time. The rule's threshold was set for alarms, not for this score, so a tuned rule could do
+  better. No sealed set was made.
+
 ## 2026-12-29 (later): Decision 16: choosing a recovery
 
 **Question:** when a grasp may be failing, can a world model pick the right recovery better than method 2 can?

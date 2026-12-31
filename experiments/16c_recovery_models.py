@@ -9,6 +9,7 @@ Both kinds get 6 configurations, chosen by their own 5-fold held-out loss inside
 same step budget. The 5 fold nets of the best configuration are averaged. Saves dev P(held) to runs/16_recovery/pred/.
 """
 import json
+import os
 import pathlib
 import sys
 import time
@@ -25,6 +26,7 @@ from graspwarn.recovery import OPTIONS, decision_view, load_batch  # noqa: E402
 D = ROOT / "runs/16_recovery"
 SEED, K, N_AUG = 20261231, 5, 3
 SETTINGS = ("500", "1000", "2000", "all", "unseen")
+STEPS = int(os.environ.get("STEPS", 3000))             # STEPS=12000: diagnostic, longer training for both; saves to pred_12000/
 GRID = {"direct": [dict(hidden=h, wd=w) for h in (64, 128, 256) for w in (1e-3, 3e-2)],
         "world": [dict(hidden=h, wd=1e-3, M=m) for h in (64, 128, 256) for m in (2, 4)]}
 
@@ -74,7 +76,7 @@ def main(kind, setting, run):
     fold = np.random.default_rng([SEED, run, 9]).permutation(len(use)) % K
     best, log = None, []
     for cfg in GRID[kind]:
-        res = [fit(kind, rows(z, use[fold != k], kind), rows(z, use[fold == k], kind), cfg, SEED + 100 * run + k) for k in range(K)]
+        res = [fit(kind, rows(z, use[fold != k], kind), rows(z, use[fold == k], kind), cfg, SEED + 100 * run + k, steps=STEPS) for k in range(K)]
         curve = np.mean([r[0] for r in res], 0)
         s = int(curve.argmin())
         log.append({**cfg, "steps": 50 * (s + 1), "held_out_loss": float(curve[s])})
@@ -83,7 +85,7 @@ def main(kind, setting, run):
                 r[2].net.load_state_dict(r[1][s])
             best = (curve[s], [r[2] for r in res], log[-1])
     Hd = np.load(D / "dev_inputs.npz")["H"]
-    out = D / "pred"
+    out = D / ("pred" if STEPS == 3000 else f"pred_{STEPS}")
     out.mkdir(exist_ok=True)
     np.savez(out / f"{kind}_{setting}_{run}.npz", p=np.mean([f.p_held(Hd) for f in best[1]], 0), log=json.dumps(log), best=json.dumps(best[2]))
     torch.save([(f.net.state_dict(), f.mean, f.std, f.tmean, f.tstd) for f in best[1]], out / f"{kind}_{setting}_{run}.pt")
